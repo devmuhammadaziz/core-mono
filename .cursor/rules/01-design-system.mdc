@@ -1,0 +1,59 @@
+---
+description: Design system, tokens, layout, components, UX for all web apps
+globs: apps/user/**,apps/console/**
+alwaysApply: true
+---
+
+# Design system: "Calm, fast, trustworthy". Clean marketplace, never cluttered.
+
+## Tokens (define ONCE in globals.css as CSS variables + map in tailwind config. NEVER use raw hex in components)
+Light: --bg #FFFFFF; --surface #F5F7F7; --text #0F1B18; --muted #5B6B67; --border #E3E9E7;
+--primary #0B7A75; --primary-soft #ECFEFA; --accent #D9481F; --success #15803D; --warning #B45309; --danger #B91C1C
+Dark (prefers-color-scheme + .dark class): --bg #0B1210; --surface #121C19; --text #EAF2F0; --muted #93A5A0;
+--border #22302C; --primary #2DD4BF; --primary-soft #0B2F2D; --accent #FB7C57
+
+## Typography
+- Font: Inter variable via next/font, subsets ["latin","cyrillic","cyrillic-ext"], display swap. ONE font family only.
+- Scale: 12 / 14 / 16 / 18 / 20 / 24 / 32 / 40. Body 16 (14 for dense cards). Weights 400, 500, 600, 700 only.
+- Headings: tracking-tight, leading-tight. Body leading 1.5. Prices use tabular-nums + font-semibold.
+
+## Spacing, shape, depth
+- 4px grid. Only multiples of 4. Section gap 48-64, card padding 16, grid gap 16 (mobile) / 24 (desktop).
+- Radius: 8 inputs/chips, 12 buttons, 16 cards, 24 modals/sheets. Pills (full) only for filter chips.
+- Shadows: almost none. Cards = 1px border + subtle shadow on hover only. NEVER heavy shadows, gradients behind text, or glassmorphism.
+- Max content width 1280px, centered. Mobile padding 16.
+
+## Mobile-first (80% of Astana traffic is phone)
+- Design at 360px first, then sm 640, md 768, lg 1024, xl 1280.
+- Touch targets >= 44x44px. Primary actions reachable by thumb (bottom sheet filters, sticky bottom CTA).
+- Mobile navigation: bottom tab bar (Home, Search, Post, Favorites, Profile) using iconsax icons. Desktop: top header.
+- Filters: mobile = full-height bottom sheet with "Show N results" button; desktop = horizontal filter bar.
+
+## Core components (build once in components/ui, reuse everywhere)
+Button (primary, accent, secondary, ghost, danger; sizes sm/md/lg; loading state), Input, Select, Chip, Badge, Card,
+ListingCard, ListingCardSkeleton, Modal/BottomSheet, Toast, Tabs, EmptyState, ErrorState, Pagination/InfiniteList, Avatar.
+- ListingCard: 4:3 image (next/image, fixed aspect, blur placeholder), price (bold, largest), "2-room · 54 m² · 5/12 floor",
+  district + address (muted, 1 line truncate), Verified badge, favorite heart (Heart icon), posted-time. Whole card is one link.
+- Buttons: ONE primary action per screen. "Post a listing" is the only accent-colored button.
+
+## Motion
+- 150-200ms ease-out, transform and opacity only. Hover lift max 2px. Respect prefers-reduced-motion. No bouncing, no parallax, no autoplay.
+
+## Accessibility (WCAG AA)
+- Text contrast >= 4.5:1. Visible focus ring (2px primary, 2px offset) on every interactive element.
+- Semantic HTML (header, nav, main, section, button vs a). Labels for every input. Errors announced with aria-live.
+- Never rely on color alone for status.
+
+## UX rules
+- Search is the hero: big search/filter block on top of home. Posts visible immediately for guests, NO login wall for browsing.
+- Login required only when: posting, favoriting, contacting the landlord. Show a bottom sheet with Google + phone + email options, then return the user to what they were doing.
+- Show skeletons shaped like the real content. NEVER spinners for page loads.
+- Empty states have an icon, one sentence and one action. Error states have a retry button.
+- Copy is short, human, no jargon. Verb-first buttons ("Show 128 listings", "Post a listing").
+
+## NEVER
+Random colors, extra fonts, emoji icons, lorem ipsum (use realistic Astana data: Есиль, Алматы, Сарыарка, Байконур districts, real-looking prices 180 000 - 600 000 ₸), inline styles, !important, magic pixel values outside the scale, copying Krisha/Kolesa layout.
+
+## Checklist before replying
+[ ] tokens only [ ] iconsax only [ ] 360px looks perfect [ ] dark mode works [ ] all 4 states handled
+[ ] focus visible [ ] touch targets 44px [ ] no hardcoded text (i18n)

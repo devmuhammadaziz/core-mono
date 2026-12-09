@@ -1,0 +1,34 @@
+---
+description: Core project rules, always apply
+alwaysApply: true
+---
+
+# Project: Jayla (jayla.kz), Astana rental listing marketplace
+
+## Monorepo
+- Turborepo + pnpm. Apps: apps/api-main (Bun + ElysiaJS + MongoDB, :8000), apps/user (Next.js App Router, :3000), apps/console (Next.js, :4000), apps/telegram-bot (Python 3.11 + aiogram v3).
+- Shared types live ONLY in packages/shared-types. Never duplicate an interface across apps.
+- Each app has its own .env. NEVER create or edit a root .env. NEVER hardcode secrets.
+- NEVER run dev servers, builds or deploy commands. Write code and tell me which command to run.
+
+## Code quality
+- TypeScript strict. No `any`. No `// @ts-ignore`. No unused code. No TODOs, stubs or placeholders.
+- Every file complete and production-ready. Small components (< 150 lines), one responsibility each.
+- Server Components by default. Add "use client" only when state, effects or browser APIs are required.
+- Validate every external input (forms, params, API bodies) with zod (web) or Elysia `t` schemas (api).
+- Handle loading, empty, error and success states for EVERY data view. No blank screens.
+
+## Languages
+- UI is trilingual: Russian (default), Kazakh, English. ALL user-facing strings go through i18n dictionaries. NEVER hardcode text in JSX.
+- Currency format: `250 000 ₸` (non-breaking space, tenge sign). Use Intl.NumberFormat("ru-KZ").
+
+## Icons (STRICT)
+- Use ONLY `iconsax-react`. Applies to user AND admin apps.
+- NEVER use lucide, heroicons, react-icons, emoji-as-icons, or inline random SVGs.
+- Import named icons only: `import { SearchNormal1, Heart } from "iconsax-react"`. NEVER `import * as`.
+- Default variant "Linear" for inactive/neutral, "Bold" for active/selected. Sizes: 16, 20, 24 only. Color via `currentColor` / Tailwind text classes.
+- Icon-only buttons MUST have aria-label.
+
+## Workflow
+- Before writing code, state in 3 lines: what you will build, which files you touch, which rules apply.
+- After writing, run the checklist from rules 01, 02, 03 mentally and fix violations before replying.

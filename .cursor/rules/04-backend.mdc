@@ -1,0 +1,46 @@
+---
+alwaysApply: true
+---
+# api-main: Bun + ElysiaJS + Mongoose
+
+## Structure (feature modules)
+src/
+  index.ts              # app bootstrap only
+  config/env.ts         # validate env with zod at startup, crash if invalid
+  db/connect.ts
+  plugins/              # auth, rateLimit, cors, errorHandler, requestId
+  modules/<feature>/    # auth, users, listings, favorites, subscriptions, payments, admin, uploads
+    <feature>.routes.ts      # Elysia routes + schemas only
+    <feature>.service.ts     # business logic
+    <feature>.model.ts       # Mongoose schema
+    <feature>.schema.ts      # Elysia `t` request/response schemas
+- Routes are thin. Logic in services. No DB calls inside routes. Types imported from packages/shared-types.
+
+## API conventions
+- Prefix /api/v1. Plural nouns. JSON only. Swagger enabled in dev only.
+- Success: { data, nextCursor? }. Error: { error: { code: "LISTING_NOT_FOUND", message } } with correct HTTP status (400, 401, 403, 404, 409, 422, 429).
+- Central error handler maps known errors; unknown errors -> 500 generic message + logged with request id.
+- Cursor pagination (createdAt + _id). Max limit 24.
+
+## Listing model
+title, description, price(Number, tenge), district(enum), rooms(1..6 | "studio"), area(m2), floor, floorsTotal, buildingType, furnished, pets, deposit, contactPhone, photos[{url, thumbUrl, w, h}], orderCode, receipt{ key, sha256, flags[] }, status, source, authorId, publishedAt, expiresAt, views, createdAt.
+- Indexes defined in model file (see performance rule). Enums come from shared-types.
+- Listing is visible publicly ONLY when status === "ACTIVE" and expiresAt > now. Enforce in the query, not in the UI.
+- Add status "PENDING_REVIEW" between payment submit and approval; keep legacy values valid.
+
+## Endpoints to implement over time
+auth: POST /auth/register, /auth/login, /auth/google, /auth/telegram, /auth/refresh, /auth/logout, GET /auth/me
+listings: GET /listings (filters: district, rooms, priceMin, priceMax, sort, cursor), GET /listings/:id, POST /listings, PATCH /listings/:id, DELETE /listings/:id, GET /listings/mine
+favorites: GET/POST/DELETE /favorites/:listingId
+subscriptions (tenant alerts): CRUD filters, used by bot
+payments: POST /listings/:id/receipt (multipart PDF)
+admin: GET /admin/listings?status=, POST /admin/listings/:id/approve|reject, GET /admin/users, GET /admin/receipts/:id (signed URL)
+uploads: POST /uploads/image (returns processed urls)
+health: GET /health
+
+## Rules
+- Approve flow in ONE service function: atomic status update -> set publishedAt/expiresAt (30 days) -> enqueue broadcast (public channel + matching subscriptions) -> audit log. Broadcast failure must not roll back approval; retry queue.
+- Matching subscriptions via indexed query, send in batches with delay (Telegram limit ~30 msg/sec).
+- Soft-delete listings (deletedAt). Hard delete only on user account deletion.
+- Use transactions only where multiple collections must change together.
+- Write at least a smoke test per module (bun test) for auth and approve idempotency.

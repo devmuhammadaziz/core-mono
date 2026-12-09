@@ -1,0 +1,37 @@
+---
+alwaysApply: true
+---
+# telegram-bot: Python 3.11 + aiogram v3 + httpx
+
+## Architecture
+bot/
+  main.py, config.py (pydantic-settings, validates env)
+  api_client.py        # single httpx.AsyncClient, base URL, X-Service-Token, timeouts 10s, retries on 5xx
+  routers/ start.py, landlord.py (post listing FSM), tenant.py (subscriptions), admin.py (approve/reject), common.py
+  states.py            # StatesGroup classes
+  keyboards.py         # all inline/reply keyboards, built from i18n keys
+  i18n/ ru.json kk.json en.json
+  middlewares/ throttling.py, user_lang.py, error_logging.py
+- BOT HAS NO BUSINESS LOGIC. It collects input, calls the API, shows results. Validation of truth lives in the API.
+- Fully async. No blocking calls. Type hints everywhere. FSM storage: Redis in prod, memory in dev.
+
+## Landlord flow (FSM)
+language -> district (inline keyboard) -> rooms -> area -> floor -> price (validate number) -> description (max 800 chars) -> photos (1-10, album handling) -> phone (contact button or typed) -> preview card with Edit/Confirm -> API creates listing PENDING_PAYMENT -> show order code AD-XXXX + Kaspi instructions -> user sends PDF receipt -> API stores it -> admin notification.
+- Every step has a "Back" and "Cancel" button. Validate each input immediately with a clear message.
+- Reject non-PDF receipts politely and explain. Max 5MB.
+
+## Tenant flow
+/subscribe: pick district(s), rooms, max price -> saved via API. /subscriptions to list/delete. New ACTIVE listing push = photo + price + key facts + button "Open on jayla.kz".
+
+## Admin flow
+Admin message: listing summary, order code, amount, receipt file, flags from API. Buttons Approve / Reject (with reason picker). Check from_user.id in ADMIN_TELEGRAM_IDS. After action, edit the message to show result + who did it. Idempotent.
+
+## UX
+- Messages short, friendly, one emoji max per message, HTML parse mode with escaped user input.
+- Always answer callback queries. Show typing action for slow calls. Never leave the user at a dead end: every message has a next action.
+- Default language Russian, switchable (ru/kk/en), stored per user.
+
+## Reliability & security
+- Graceful errors: user sees "Something went wrong, try again", details go to logs. Throttle 1 msg/sec/user.
+- Follow the security rule: allow-listed admins, service token, no secrets in logs.
+- Run command stays `python dev`. Do not start the bot yourself.

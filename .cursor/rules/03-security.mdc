@@ -1,0 +1,70 @@
+---
+description: Cybersecurity rules for web, API and bot. Always apply.
+alwaysApply: true
+---
+
+# Security is non-negotiable. This app handles phone numbers, payments receipts and user accounts.
+
+## Authentication & sessions
+- Auth options: Google OAuth (OIDC, authorization code + PKCE), Telegram Login (verify HMAC hash with bot token + auth_date max 5 min old), email + password.
+- Passwords: Bun.password.hash (argon2id). NEVER md5/sha/bcrypt-with-low-cost. Min length 10. Constant-time compare. Generic error "Invalid email or password".
+- Sessions: short-lived access JWT (15 min) + rotating refresh token (30 days, stored HASHED in DB, revoked on reuse). Both in httpOnly, Secure, SameSite=Lax cookies. NEVER localStorage/sessionStorage for tokens.
+- JWT: explicit algorithm (HS256/EdDSA), check exp, iss, aud. JWT_SECRET >= 32 random bytes from .env, never in code.
+- OAuth: validate `state` and PKCE verifier. Allow-list redirect URIs exactly. Only accept Google emails with email_verified=true.
+- Account linking by verified email only. Never trust client-sent userId or role.
+
+## Authorization
+- Every route declares its required role explicitly. Default = deny.
+- Ownership check on EVERY read/update/delete of a listing: `listing.authorId === session.userId` (admins excepted).
+- Admin routes live under /admin/* and require role "admin" checked server-side. Hiding buttons in UI is NOT security.
+- Admin console (apps/console) uses separate cookie name + separate CORS origin. Optional: IP allow-list and TOTP 2FA for admins.
+
+## Input & injection
+- Validate every body, query, param with Elysia `t` schemas. Reject unknown fields. Max lengths on all strings.
+- MongoDB: NEVER pass raw user objects into queries. Reject keys starting with "$" or containing ".". Cast ids with ObjectId validation. Escape regex input.
+- XSS: React escapes by default. NEVER use dangerouslySetInnerHTML with user content. Sanitize descriptions to plain text. Allow only http(s) links.
+- Phone numbers: normalize to E.164 (+7...). Validate Kazakhstan format.
+
+## Transport & headers
+- HTTPS only, HSTS (max-age 31536000; includeSubDomains). 
+- Security headers on Next.js (next.config headers): Content-Security-Policy (self + needed image/CDN origins, no unsafe-eval, nonce for inline), X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy (camera/mic/geo off), frame-ancestors none.
+- CORS: exact origin allow-list from env. NEVER "*" with credentials.
+- CSRF: SameSite cookies + require custom header (X-Requested-With) or Origin check on all state-changing requests.
+
+## Rate limiting & abuse
+- Per-IP and per-account limits: login 5/min, register 3/min, OTP/Telegram auth 5/min, create listing 10/hour, upload receipt 5/hour, contact reveal 30/hour, general API 120/min.
+- Lockout/backoff after repeated login failures. Log and alert on spikes.
+- Hide landlord phone until user is logged in (anti-scraping). Reveal via POST with rate limit, not in HTML.
+
+## Uploads (images + PDF receipts)
+- Validate by MAGIC BYTES, not extension or client MIME. Images: jpeg/png/webp only, max 8MB. Receipts: application/pdf only, max 5MB.
+- Re-encode images server-side (strips EXIF/GPS and embedded payloads). Random UUID filenames. NEVER use user filename in a path.
+- Store in private bucket. Receipts are PRIVATE: only admin can read, via short-lived signed URL (5 min). Never public URLs.
+- Receipt anti-fraud: store SHA-256 of file and reject duplicates across orders; parse PDF metadata (Producer/Creator, creation date) and flag suspicious ones for admin; require order code in payment comment; admin must still verify the transfer in own Kaspi statement. Automated checks only FLAG, they never auto-approve.
+
+## Payment / approval flow
+- Status changes follow a strict state machine: PENDING_PAYMENT -> PENDING_REVIEW -> ACTIVE | REJECTED. ACTIVE -> EXPIRED. No other transitions.
+- Approve endpoint is idempotent (approving twice does nothing, no double broadcast). Use atomic findOneAndUpdate with expected current status.
+- Every admin action writes an audit log: { adminId, action, listingId, ip, at }.
+- orderCode: cryptographically random, unique index, not guessable sequential.
+
+## Telegram bot security
+- Webhook mode: set secret_token and verify X-Telegram-Bot-Api-Secret-Token. Polling in dev is fine.
+- Admin actions (Approve/Reject) only if from_user.id is in ADMIN_TELEGRAM_IDS allow-list (check user id, not only chat id).
+- Callback data: short signed/validated payload (action:orderCode), re-verify on server. Never trust callback_data alone.
+- Bot talks to API with a service token (X-Service-Token from .env), never with user passwords. Verify Telegram initData HMAC for mini-app auth.
+- Never log tokens, phone numbers, receipt contents.
+
+## Secrets, deps, logging
+- Secrets only in each app's own .env. .env in .gitignore. Provide .env.example with dummy values.
+- No secrets in NEXT_PUBLIC_* variables. Ever.
+- Error responses never leak stack traces, DB errors or whether an email exists.
+- Structured logs with request id. Redact password, token, phone, cookie, authorization.
+- Pin dependencies, run `pnpm audit` regularly, minimal dependencies.
+
+## Privacy
+- Collect minimum personal data. Allow users to delete their account and listings. Don't expose emails or telegram ids in public API responses.
+
+## Checklist before replying
+[ ] authz + ownership checked [ ] input schema [ ] no $-operator injection [ ] rate limited
+[ ] cookies httpOnly [ ] upload magic-byte check [ ] no secrets exposed [ ] audit log on admin actions

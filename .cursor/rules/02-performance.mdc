@@ -1,0 +1,44 @@
+---
+description: Performance budget, speed rules for all web code
+globs: apps/user/**,apps/console/**,apps/api-main/**
+alwaysApply: true
+---
+
+# Speed is a feature. Target: feel as instant as Krisha.kz / Kolesa.kz.
+
+## Budgets (treat as failing tests)
+- LCP < 2.0s on 4G mid-range phone, INP < 150ms, CLS < 0.05, TTFB < 300ms.
+- Initial JS per route < 120KB gzipped. Any new dependency > 15KB gzipped needs justification in a comment.
+
+## Rendering strategy (Next.js App Router)
+- Home, listing detail, search results: server-render + revalidate (ISR, 60s) or streaming with Suspense. NEVER client-side fetch for first paint.
+- Listing detail pages: generateStaticParams for newest listings, generateMetadata for SEO, JSON-LD structured data.
+- Search/filters: state lives in the URL (searchParams), so pages are shareable and cacheable. Debounce text input 300ms.
+- Lists > 20 items: cursor pagination or "load more". NEVER offset pagination on large sets. NEVER render 100+ cards at once.
+- Use `loading.tsx` + Suspense boundaries so the shell appears instantly.
+
+## Images (the #1 cost)
+- Always next/image with explicit width/height or fill + aspect ratio, `sizes` attribute, WebP/AVIF.
+- First visible card image: priority. Everything else lazy. Blur placeholder required.
+- Upload pipeline: resize client-side to max 1600px, compress to ~80% quality before upload. Serve thumbnails (400px) in lists, full size only on detail.
+
+## Bundle
+- Server Components by default. Dynamic import (`next/dynamic`) for modals, maps, galleries, charts.
+- Import icons by name only. No barrel imports of whole libraries. No moment.js, lodash (use native or lodash-es per function).
+- Fonts via next/font only (self-hosted, no render-blocking requests). No third-party scripts on first paint (load analytics with strategy="lazyOnload").
+
+## API (Elysia + Bun + MongoDB)
+- Every list query: projection (return only fields the card needs), `.lean()`, limit <= 24, indexed filter fields.
+- Required indexes: { status:1, district:1, rooms:1, price:1, createdAt:-1 } (compound), { authorId:1 }, { orderCode:1 } unique, text index on title/description if search is used.
+- NEVER N+1 queries. Batch or aggregate. NEVER return full documents to list endpoints.
+- Cache GET list responses (short TTL 30-60s, Cache-Control + ETag). Compress responses (brotli/gzip).
+- Return consistent shape: { data, nextCursor }. Errors: { error: { code, message } }.
+
+## Client behavior
+- Optimistic UI for favorite toggles. Prefetch listing detail on card hover/viewport (Link prefetch).
+- No layout shift: reserve space for images, ads, banners, fonts.
+- Memoize only when measured. No premature useMemo/useCallback everywhere.
+
+## Checklist before replying
+[ ] no client fetch for first paint [ ] images sized + lazy [ ] query uses index + projection + limit
+[ ] new dependency justified [ ] Suspense/loading.tsx present [ ] filters stored in URL
