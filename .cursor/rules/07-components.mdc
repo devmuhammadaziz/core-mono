@@ -1,0 +1,78 @@
+---
+description: Component quality bar. Bans native controls, defines exact specs for menus, pickers, filters, gallery.
+globs: apps/user/**,apps/console/**
+alwaysApply: true
+---
+
+# Every control is designed. Nothing looks like a browser default.
+
+## HARD BANS
+- NEVER render a native <select>, <input type="range|date|checkbox|radio">, <datalist>, or browser default scrollbar/focus outline in visible UI.
+- NEVER let the browser's default blue focus rectangle show. Use the focus-visible ring from tokens on the correct element (the whole segment/field, not the inner input).
+- NEVER use overflow-hidden on an ancestor of a popover, dropdown or overlapping element. Clip images with a dedicated inner wrapper only.
+- ALL popovers, menus, selects, tooltips, dialogs render through Radix Portal (document.body) so nothing is clipped.
+- NEVER zebra-striped, inconsistent or unpadded menu rows. NEVER text wrapping inside buttons, pills or menu items (whitespace-nowrap).
+- NEVER boxes inside boxes (a bordered container wrapping bordered pills).
+
+## Foundation (build first, in components/ui, everything else composes these)
+Radix primitives + our tokens: Select, Combobox (cmdk), Popover, DropdownMenu, Tooltip, Switch, Checkbox, ToggleGroup, Slider (dual thumb), Tabs, Accordion, Dialog (Radix), Drawer (vaul).
+- ResponsivePicker: wraps any picker. Desktop (>=768px) = Popover. Mobile = vaul Drawer (bottom sheet, drag handle, 24px top radius, sticky footer button). Same content component in both.
+
+## Menu/popover spec (Select, DropdownMenu, Popover, Combobox, locale, sort, user menu)
+- Surface: --surface bg, radius 16, border 1px --border at 60% opacity, shadow `0 12px 40px rgba(11,18,32,0.14)`, padding 6.
+- Width: at least trigger width, min 200. max-height min(360px, var(--radix-popper-available-height)), overflow-y auto with thin styled scrollbar.
+- sideOffset 8, collisionPadding 12, align "start" for fields and filters, "end" for header menus (locale, user, sort).
+- Item: height 44 (40 on desktop dense menus), padding 0 12, radius 10, gap 12, font 15/500, ink text. ALL items share the SAME background (transparent). Hover/keyboard-highlight = --canvas bg. Selected = --primary-soft bg + --primary text + check icon (Iconsax TickCircle Bold 18) at the right. Never different resting colors per row.
+- Optional leading icon (Iconsax 20, muted) and trailing hint text (muted 13).
+- Separators: 1px --border with 6px vertical margin. Group labels: 12px uppercase muted, padding 8 12.
+- Animation: enter opacity 0 + scale .98 + translateY(-4px) -> 1 over 140ms --ease-out, exit 100ms. Respect reduced motion.
+- Typeahead and arrow-key navigation must work (Radix provides it; never disable).
+
+## Triggers
+- Field trigger (inside forms): height 48, radius 12, 1px --border, surface bg, padding 0 14, value left, ChevronDown-style Iconsax ArrowDown2 (16, muted) right, rotates 180deg when open. Hover: border --muted. Open/focus-visible: 2px --primary ring (box-shadow) + border --primary.
+- Pill trigger (filter bars): height 40, radius 999, padding 0 16, 1px --border, whitespace-nowrap, shrink-0. Active (has value): --primary-soft bg, --primary border and text, shows count or value ("Комнаты · 2", "до 300 000 ₸"). Always with ArrowDown2 icon.
+- Header menu trigger (locale/user): ghost button height 40, radius 12, hover --canvas.
+
+## Locale switcher
+- DropdownMenu, align end. Items: "Русский", "Қазақша", "English" (full names, NOT RU/KK/EN) with check on the current one. Trigger shows short code (RU) + ArrowDown2. Switching keeps path and query.
+
+## Hero SearchBar (home)
+- Structure: hero wrapper has NO overflow-hidden. Background image + overlay live inside an absolutely positioned inner div with overflow-hidden and radius 24. SearchBar is a sibling positioned with relative z-20 and translate-y so it overlaps the hero bottom edge cleanly, with floating shadow. Reserve the overlapped height with padding-bottom on the next section.
+- SearchBar: white (surface) rounded-2xl desktop / rounded-full optional, height 76, grid of 3 equal-ish segments + search button. Each segment is a Popover trigger button: label 12/500 muted above value 16/600 ink, padding 12 24, radius 999 on hover with --canvas bg (Airbnb style), vertical divider hidden on hover/active. Active segment = surface with floating shadow.
+  - Where: Combobox (cmdk) with search input, groups "Районы" (with listing counts) and "ЖК" (complexes), icon per row (Location / Building4), "Любой район" first option.
+  - Rooms: ToggleGroup multi inside popover: Студия, 1, 2, 3, 4+ as 48px rounded squares with selected = ink bg white text. 
+  - Price: popover with two inputs (от / до, formatted with spaces, ₸ suffix), dual Slider 100 000 to 700 000 step 5 000, quick preset chips (до 200k, до 300k, до 400k).
+  - Search button: primary, height 56, radius 999 (or 16), icon SearchNormal1 20 + text "Найти" on desktop, icon-only on mobile. Min width 120.
+- Mobile: bar collapses to ONE row (SearchNormal1 icon + "Куда вы хотите переехать?" + subline "Район · Комнаты · Цена") opening a full-screen Drawer with the 3 pickers stacked as accordion sections and a sticky primary "Показать N объявлений" button.
+
+## Filter bar (/listings)
+- NOT inside a bordered container. A sticky row (surface bg, border-bottom only after scroll) with: [District pill] [Rooms pill] [Price pill] [More filters pill with Setting4 icon + active count] ... spacer ... [Verified-only Switch inline label "Проверенные"] [Sort DropdownMenu trigger with Sort icon + current label].
+- District pill popover: search input + checkbox list with listing counts, multi-select, footer "Сбросить" ghost + "Показать N" primary.
+- Rooms pill popover: ToggleGroup as above. Price pill: same price picker as hero.
+- More filters = Dialog (desktop, 560 wide, scrollable) / Drawer (mobile): sections with Switch rows (Pets, Children, Furnished, New only) , area range slider, floor options (not first, not last), building type ToggleGroup, condition. Sticky footer: "Сбросить всё" + primary "Показать N объявлений" (live count).
+- Row scrolls horizontally on small screens (no-scrollbar, edge fades), pills never wrap or shrink.
+- Sort labels fully visible, never truncated: Новые, Дешевле, Дороже, Больше площадь.
+- Active filters appear as removable chips in a SECOND row under the bar (text + Close icon), only when filters are active, with "Сбросить всё".
+
+## Gallery lightbox
+- Radix Dialog + Embla. Backdrop ink at 96% opacity. Include VisuallyHidden DialogTitle and DialogDescription (prevents Radix console errors).
+- Top bar: counter "3 / 10" left, Share, Heart, Close (all 44px icon buttons with tooltips) right.
+- Center: image object-contain max 88vh, swipe on touch, arrow keys, Esc to close, click backdrop closes. Side arrows 48px circular (white/10 bg, blur, hover white/20), hidden on mobile.
+- Bottom: thumbnail strip centered, 72x52, radius 10, inactive opacity .5, active opacity 1 + 2px white ring, auto-scrolls active into view.
+- Preload next/previous image. Lock body scroll. Return focus to the trigger on close.
+
+## Inputs
+- Input/Textarea height 48 (textarea min 112), radius 12, 1px --border, label ABOVE (14/500) never placeholder-as-label, helper text 13 muted, error = --danger border + message with Danger icon, focus = primary ring. Character counter bottom-right on textareas. Phone input with +7 prefix segment. Number inputs formatted with thin spaces and ₸ suffix.
+- Checkbox: 20px, radius 6, checked = --primary bg + white check. Switch: 44x26, thumb 22, checked = --primary. Both with 44px hit area and label.
+- Toasts (sonner): bottom-center on mobile, top-right desktop, radius 14, ink bg (light) with white text, Iconsax status icon.
+
+## Typography details
+- Use non-breaking space (U+00A0) between numbers and units everywhere: "54 м²", "250 000 ₸", "5/12 этаж". Titles use `text-wrap: balance`. Listing H1 max 28/34 desktop, 22/28 mobile, weight 700; never 40+.
+- Format prices with Intl.NumberFormat("ru-KZ") and replace regular spaces with U+00A0.
+
+## Global CSS resets (add to globals.css)
+-webkit-tap-highlight-color transparent; :focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); } ; button { cursor: pointer; } ; thin scrollbars (scrollbar-width: thin; scrollbar-color: var(--border) transparent); [data-radix-popper-content-wrapper] { z-index: 60 }; z-index scale: header 40, sticky bars 30, popovers 60, dialogs 70, toasts 80.
+
+## Quality gate (every component)
+Must exist and be reviewed in /[locale]/dev/ui in ALL states: default, hover, focus-visible, active, selected, disabled, loading, error, empty, long-text (RU/KK strings), 360px width. Light theme only — no dark mode.
+Checklist: [ ] no native control [ ] portal used [ ] no clipped shadow/ring [ ] no wrapped text [ ] same row background [ ] keyboard works [ ] Iconsax only

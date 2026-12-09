@@ -1,59 +1,69 @@
 ---
-description: Design system, tokens, layout, components, UX for all web apps
+description: Jayla design system "Sky & Ink": tokens, layout, components, UX for all web apps
 globs: apps/user/**,apps/console/**
 alwaysApply: true
 ---
 
-# Design system: "Calm, fast, trustworthy". Clean marketplace, never cluttered.
+# Visual identity: premium, photo-first marketplace. Quality bar = Zillow / Booking.com / Airbnb.
+Feel: bright, airy, confident. Big photos, big rounded shapes, strong typography, few borders.
 
-## Tokens (define ONCE in globals.css as CSS variables + map in tailwind config. NEVER use raw hex in components)
-Light: --bg #FFFFFF; --surface #F5F7F7; --text #0F1B18; --muted #5B6B67; --border #E3E9E7;
---primary #0B7A75; --primary-soft #ECFEFA; --accent #D9481F; --success #15803D; --warning #B45309; --danger #B91C1C
-Dark (prefers-color-scheme + .dark class): --bg #0B1210; --surface #121C19; --text #EAF2F0; --muted #93A5A0;
---border #22302C; --primary #2DD4BF; --primary-soft #0B2F2D; --accent #FB7C57
+## Tokens (define ONCE in globals.css as CSS variables, map in tailwind config. NEVER raw hex in components)
+Light only (NO dark mode): --primary #2563EB; --primary-hover #1D4ED8; --primary-soft #EFF4FF; --ink #0B1220; --hero-navy #0A1A3F;
+--gold #F5B301; --canvas #F6F8FB; --surface #FFFFFF; --border #E4E9F2; --muted #64708A;
+--success #12B76A; --danger #F04438
+- Text color uses --ink. Page background alternates --surface and --canvas between sections.
+- Gold is ONLY for Verified / New badges (always with dark ink text on it). NEVER use gold, red or orange for buttons.
+- "Post a listing" button = ink background, white text. Primary blue = main actions (Search, Continue, Show phone).
+- NEVER implement dark mode, theme toggle, `.dark` class, or `prefers-color-scheme` theming.
 
-## Typography
-- Font: Inter variable via next/font, subsets ["latin","cyrillic","cyrillic-ext"], display swap. ONE font family only.
-- Scale: 12 / 14 / 16 / 18 / 20 / 24 / 32 / 40. Body 16 (14 for dense cards). Weights 400, 500, 600, 700 only.
-- Headings: tracking-tight, leading-tight. Body leading 1.5. Prices use tabular-nums + font-semibold.
+## Typography (Inter variable, subsets latin/cyrillic/cyrillic-ext, ONE family)
+- Display (hero) 48/56 desktop, 34/40 mobile, weight 800, tracking -0.03em.
+- H2 section titles 28/34 desktop, 22/28 mobile, weight 700, tracking -0.02em.
+- Body 16/24, small 14/20, caption 12/16. Prices weight 700, tabular-nums.
+- Muted text uses --muted. Never gray text below 4.5:1 contrast.
 
-## Spacing, shape, depth
-- 4px grid. Only multiples of 4. Section gap 48-64, card padding 16, grid gap 16 (mobile) / 24 (desktop).
-- Radius: 8 inputs/chips, 12 buttons, 16 cards, 24 modals/sheets. Pills (full) only for filter chips.
-- Shadows: almost none. Cards = 1px border + subtle shadow on hover only. NEVER heavy shadows, gradients behind text, or glassmorphism.
-- Max content width 1280px, centered. Mobile padding 16.
+## Shape, borders, depth (IMPORTANT: this fixes the "boxes everywhere" problem)
+- BORDERLESS by default. Separate things with space and background tone, NOT outlines.
+- Listing cards: NO border, NO background box. Rounded image (radius 16) with text beneath it (Airbnb style).
+- Allowed borders: inputs (1px --border), filter pills, dividers. Nothing else.
+- Radius scale: 10 inputs, 12 buttons, 16 images/cards, 24 hero/banners/sheets, 999 pills.
+- Shadows: floating elements only (search bar, sticky bars, popovers): `0 8px 30px rgba(11,18,32,0.10)`. Cards get a shadow only on hover for panels, never on listing cards.
+- Container: max-w 1280, padding 16 mobile / 24 tablet / 32 desktop. Section vertical rhythm 56 mobile / 88 desktop.
 
-## Mobile-first (80% of Astana traffic is phone)
-- Design at 360px first, then sm 640, md 768, lg 1024, xl 1280.
-- Touch targets >= 44x44px. Primary actions reachable by thumb (bottom sheet filters, sticky bottom CTA).
-- Mobile navigation: bottom tab bar (Home, Search, Post, Favorites, Profile) using iconsax icons. Desktop: top header.
-- Filters: mobile = full-height bottom sheet with "Show N results" button; desktop = horizontal filter bar.
+## Layout rules
+- Never leave big empty white areas. Every screen has a visual anchor (photo, dark section, or colored banner).
+- Alternate section backgrounds: surface, canvas, hero-navy to create rhythm.
+- Mix grid shapes: use bento/mosaic grids (1 large + several small) for districts and photo galleries instead of identical squares.
+- Align fields on ONE baseline. Labels inside the control (small label above value inside the same pill), never floating beside it.
+- Mobile is designed first at 360px. Every horizontal group that doesn't fit becomes a horizontal scroll rail with hidden scrollbar and edge fade.
 
-## Core components (build once in components/ui, reuse everywhere)
-Button (primary, accent, secondary, ghost, danger; sizes sm/md/lg; loading state), Input, Select, Chip, Badge, Card,
-ListingCard, ListingCardSkeleton, Modal/BottomSheet, Toast, Tabs, EmptyState, ErrorState, Pagination/InfiniteList, Avatar.
-- ListingCard: 4:3 image (next/image, fixed aspect, blur placeholder), price (bold, largest), "2-room · 54 m² · 5/12 floor",
-  district + address (muted, 1 line truncate), Verified badge, favorite heart (Heart icon), posted-time. Whole card is one link.
-- Buttons: ONE primary action per screen. "Post a listing" is the only accent-colored button.
+## Core components
+- SearchBar (home hero): ONE white pill/rounded-2xl bar with 3 segments separated by vertical dividers: Where (district), Rooms, Max price, then a round/rounded primary Search button with SearchNormal1 icon INSIDE the bar on the right. Each segment = tiny label (12px, muted) over value (16px, ink). Mobile: collapses to a single tappable row "Where to live? Astana" that opens a full-screen sheet.
+- ListingCard: image 4:3 radius 16, object-cover, photo-count chip (Gallery icon) bottom-right, favorite Heart button top-right (36px white/80% blur circle), Verified badge top-left (gold bg, ink text, TickCircle icon). Below: price "250 000 ₸" bold 18 + "/month" muted; facts line "2 rooms · 54 m² · 5/12 floor" 14 ink; address line with Location icon muted 14, 1 line truncate; optional "New today" text in primary.
+- Photo placeholders while loading = --canvas shimmer. NEVER gradient fake images.
+- FilterPill: 40px high, 999 radius, 1px border, active = primary-soft bg + primary text + primary border.
+- CategoryRail (Airbnb style): horizontal icon + label items (Iconsax icon 24 over 12px label), active has bottom 2px ink underline.
+- Buttons: height 40/48, radius 12, weight 600. Primary, ink, secondary (border), ghost. Loading state built in.
+- Badges: pill, 12px, weight 600. Verified (gold), New (primary-soft), status badges with dot.
+- Sticky contact card, bottom sheets, toasts per previous spec.
 
 ## Motion
-- 150-200ms ease-out, transform and opacity only. Hover lift max 2px. Respect prefers-reduced-motion. No bouncing, no parallax, no autoplay.
+- Tokens: --ease-out cubic-bezier(0.16,1,0.3,1); 120ms fast, 200ms base. transform + opacity only.
+- Card image zoom on hover scale 1.03 (inside overflow-hidden rounded wrapper), press scale 0.98, sheets slide up 16px + fade, heart pop 250ms, skeleton shimmer, image fade-in on load.
+- FORBIDDEN: animation libraries, scroll-reveal on cards, parallax, page transitions, autoplay, animating layout properties, durations > 300ms (except shimmer). Respect prefers-reduced-motion.
 
-## Accessibility (WCAG AA)
-- Text contrast >= 4.5:1. Visible focus ring (2px primary, 2px offset) on every interactive element.
-- Semantic HTML (header, nav, main, section, button vs a). Labels for every input. Errors announced with aria-live.
-- Never rely on color alone for status.
+## Accessibility
+WCAG AA contrast, visible focus ring (2px primary, 2px offset), 44px touch targets, labels on inputs, aria-label on all icon-only buttons, semantic HTML.
 
-## UX rules
-- Search is the hero: big search/filter block on top of home. Posts visible immediately for guests, NO login wall for browsing.
-- Login required only when: posting, favoriting, contacting the landlord. Show a bottom sheet with Google + phone + email options, then return the user to what they were doing.
-- Show skeletons shaped like the real content. NEVER spinners for page loads.
-- Empty states have an icon, one sentence and one action. Error states have a retry button.
-- Copy is short, human, no jargon. Verb-first buttons ("Show 128 listings", "Post a listing").
+## Icons
+Iconsax-react only. Linear = inactive, Bold = active/selected. Sizes 16/20/24. Google logo is an inline SVG (no Iconsax brand icons).
 
-## NEVER
-Random colors, extra fonts, emoji icons, lorem ipsum (use realistic Astana data: Есиль, Алматы, Сарыарка, Байконур districts, real-looking prices 180 000 - 600 000 ₸), inline styles, !important, magic pixel values outside the scale, copying Krisha/Kolesa layout.
+## Photos
+- Mock photos live in apps/user/public/mock (apt-1..14.jpg, hero.jpg, d-esil.jpg, d-almaty.jpg, d-saryarka.jpg, d-baikonur.jpg, d-nura.jpg). Always render with next/image (fill + sizes + blur placeholder). Never generate fake gradient "photos".
+
+## NEVER (instant fail)
+Orange/red buttons, teal brand color, bordered boxes around listing cards, a card with a fake gradient image, text-only hero on white, misaligned form fields, orphan buttons on their own row in a form, identical square grids for every section, drop shadows on every element, emoji icons, extra fonts, hardcoded colors, hardcoded text (i18n).
 
 ## Checklist before replying
-[ ] tokens only [ ] iconsax only [ ] 360px looks perfect [ ] dark mode works [ ] all 4 states handled
-[ ] focus visible [ ] touch targets 44px [ ] no hardcoded text (i18n)
+[ ] tokens only [ ] iconsax only [ ] borderless cards [ ] fields aligned on one baseline [ ] hero has photo
+[ ] sections alternate backgrounds [ ] looks premium at 360px AND 1440px [ ] states handled

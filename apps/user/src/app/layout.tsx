@@ -1,21 +1,10 @@
-import type { Metadata } from "next";
-import "./globals.css";
+import type { ReactNode } from "react";
 
-const appName = process.env.NEXT_PUBLIC_APP_NAME ?? "UserPortal";
-
-export const metadata: Metadata = {
-  title: appName,
-  description: "Public rental listings portal",
+type RootLayoutProps = {
+  children: ReactNode;
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
+/** Root shell — locale HTML attrs live in `[locale]/layout.tsx`. */
+export default function RootLayout({ children }: RootLayoutProps) {
+  return children;
 }
