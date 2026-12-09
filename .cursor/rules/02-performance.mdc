@@ -29,7 +29,7 @@ alwaysApply: true
 
 ## API (Elysia + Bun + MongoDB)
 - Every list query: projection (return only fields the card needs), `.lean()`, limit <= 24, indexed filter fields.
-- Required indexes: { status:1, district:1, rooms:1, price:1, createdAt:-1 } (compound), { authorId:1 }, { orderCode:1 } unique, text index on title/description if search is used.
+- Required indexes: { status:1, city:1, district:1, rooms:1, price:1, createdAt:-1 } (compound), { authorId:1 }, { orderCode:1 } unique, text index on title/description if search is used.
 - NEVER N+1 queries. Batch or aggregate. NEVER return full documents to list endpoints.
 - Cache GET list responses (short TTL 30-60s, Cache-Control + ETag). Compress responses (brotli/gzip).
 - Return consistent shape: { data, nextCursor }. Errors: { error: { code, message } }.

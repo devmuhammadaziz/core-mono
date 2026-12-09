@@ -6,10 +6,10 @@ alwaysApply: true
 
 # HOME (top to bottom)
 1. Header (white, sticky, 72px, no bottom border, shadow only after scroll): logo (Home2 Bold in primary + "Jayla" 800) | nav Rent, Favorites | right: locale switcher (plain text "RU / KK / EN" dropdown, NOT a boxed segmented control), ink "Post a listing" button, "Log in" ghost. No theme toggle.
-2. HERO: full-width container with radius 24 (inset 16px from screen edges on mobile and desktop), height 560 desktop / 520 mobile. Background /mock/hero.jpg (next/image priority, object-cover) + overlay linear-gradient(to bottom, hero-navy at 70% opacity -> 40%). Content bottom-aligned left: eyebrow chip "Astana · 2 400+ verified listings", display headline white "Find your home in Astana", subtitle white/80. SearchBar floats overlapping the hero bottom edge (half inside, half outside, translate-y 50%), with floating shadow. Quick chips (Near metro/LRT, With furniture, Pets allowed, New today) sit under the bar on canvas.
+2. HERO: full-width container with radius 24 (inset 16px from screen edges on mobile and desktop), height 560 desktop / 520 mobile. Background /mock/hero.jpg (next/image priority, object-cover) + overlay linear-gradient(to bottom, hero-navy at 70% opacity -> 40%). Content bottom-aligned left: eyebrow chip "Kazakhstan · 2 400+ verified listings", display headline white "Find your home in Kazakhstan", subtitle white/80. SearchBar floats overlapping the hero bottom edge (half inside, half outside, translate-y 50%), with floating shadow. Quick chips (Near metro/LRT, With furniture, Pets allowed, New today) sit under the bar on canvas.
 3. CategoryRail (Studio, 1-room, 2-room, 3-room, 4+ rooms, Near LRT, Furnished, Pets allowed, Cheapest, New today): sticky under the header after scrolling past the hero.
 4. "Fresh listings" (section title + "View all" link with ArrowRight2 icon). 4-col grid desktop, 2-col tablet, horizontal snap rail on mobile (cards 78% width). 8 borderless ListingCards.
-5. "Popular districts" on canvas background: bento grid desktop (1 large 2x2 tile + 4 small tiles), horizontal rail on mobile. Each tile: photo, bottom gradient, district name white 700, "186 listings" white/80. Tiles radius 20, hover image zoom.
+5. "Popular cities" on canvas background: bento grid desktop (1 large 2x2 tile + 4 small tiles), horizontal rail on mobile. Each tile: photo, bottom gradient, city name white 700, "186 listings" white/80. Tiles radius 20, hover image zoom.
 6. "Why Jayla": 3 columns, each with a 48px primary-soft rounded icon container (Iconsax Bold icon), bold title, 2-line muted text. Verified owners (ShieldTick), Direct contact (Call), Instant Telegram alerts (Notification). No borders.
 7. Telegram alerts band: hero-navy full-width rounded-24 section, 2 columns: left text + primary "Open Telegram bot" button, right a stylized notification card stack (3 stacked white cards with mock listing notifications, slight rotation, CSS only).
 8. Landlord banner: primary background rounded-24, white text "Own an apartment? Post it in 5 minutes", white button with primary text.
@@ -17,7 +17,7 @@ alwaysApply: true
 
 # SEARCH RESULTS (/listings)
 - Sticky bar (below header): FilterPills (District, Rooms, Price, More filters with Setting4 icon) + Sort dropdown on right. Mobile: pills scroll horizontally, "Filters" opens full-height BottomSheet with a primary "Show N results" button.
-- Result header: "Apartments for rent in Astana" H1 + "1 284 listings" muted.
+- Result header: "Apartments for rent in Kazakhstan" H1 + "1 284 listings" muted. Sticky filters: City + District + Rooms + Price + More.
 - Grid: 3 columns desktop (4 on >=1536), 2 tablet, 1 mobile (full-width cards, larger image). Borderless cards. Load more button (secondary) or infinite load with skeletons.
 - Active filters row of removable chips, "Clear all" ghost.
 - Empty state: Iconsax SearchStatus icon in primary-soft circle, text, "Reset filters" button.

@@ -58,6 +58,7 @@ export async function getSimilar(
   const current = getAllListings().find((item) => item.id === id);
   if (!current) return [];
   return filterListings(getAllListings(), {
+    city: current.city,
     district: current.district,
     sort: "newest",
   })
@@ -79,8 +80,10 @@ export async function getDistrictCounts(): Promise<DistrictStat[]> {
     "koshi",
   ];
   return districts.map((district, index) => ({
+    city: "astana" as const,
     district,
-    listingCount: active.filter((l) => l.district === district).length,
+    listingCount: active.filter((l) => l.city === "astana" && l.district === district)
+      .length,
     photo: districtPhoto(district, index),
   }));
 }
@@ -165,6 +168,7 @@ export async function createListing(draft: CreateListingDraft): Promise<Listing>
     description: draft.description,
     price: draft.price,
     deposit: draft.deposit,
+    city: draft.city,
     district: draft.district,
     complex: draft.complex,
     address: draft.address,

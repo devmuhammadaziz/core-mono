@@ -1,13 +1,48 @@
 import { Elysia, t } from "elysia";
+import { BotListingModel } from "../models/BotListing";
 import { PostModel } from "../models/Post";
+
+function roomsFromDetails(details: Record<string, unknown> | undefined): number {
+  if (!details) {
+    return 0;
+  }
+  if (typeof details.rooms === "number") {
+    return details.rooms;
+  }
+  if (typeof details.rooms_count === "number") {
+    return details.rooms_count;
+  }
+  return 0;
+}
+
+function areaFromDetails(details: Record<string, unknown> | undefined): number | undefined {
+  if (!details) {
+    return undefined;
+  }
+  for (const key of ["area_total", "house_area", "room_area", "land_area"] as const) {
+    const value = details[key];
+    if (typeof value === "number") {
+      return value;
+    }
+  }
+  return undefined;
+}
 
 export const postsRoutes = new Elysia({ prefix: "/api/posts" })
   .get("/", async () => {
-    const posts = await PostModel.find({ status: "ACTIVE" })
-      .sort({ createdAt: -1 })
-      .lean();
+    const now = new Date();
+    const [posts, botListings] = await Promise.all([
+      PostModel.find({ status: "ACTIVE" }).sort({ createdAt: -1 }).lean(),
+      BotListingModel.find({
+        status: "ACTIVE",
+        $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }],
+      })
+        .sort({ publishedAt: -1, createdAt: -1 })
+        .limit(100)
+        .lean(),
+    ]);
 
-    return posts.map((post) => ({
+    const fromPosts = posts.map((post) => ({
       id: String(post._id),
       title: post.title,
       description: post.description,
@@ -23,6 +58,40 @@ export const postsRoutes = new Elysia({ prefix: "/api/posts" })
           ? post.createdAt.toISOString()
           : String(post.createdAt),
     }));
+
+    const fromBot = botListings.map((listing) => {
+      const details = (listing.details ?? {}) as Record<string, unknown>;
+      const rooms = roomsFromDetails(details);
+      const area = areaFromDetails(details);
+      const floor = typeof details.floor === "number" ? details.floor : undefined;
+      const title =
+        listing.dealType === "sale"
+          ? `Продажа · ${listing.propertyType}`
+          : `Аренда · ${listing.propertyType}`;
+      return {
+        id: String(listing._id),
+        title,
+        description: listing.description ?? "",
+        price: listing.price,
+        district: listing.district,
+        rooms,
+        area,
+        floor,
+        contactPhone: listing.contactPhone,
+        status: "ACTIVE" as const,
+        source: "telegram" as const,
+        authorId: String(listing.authorId),
+        code: listing.code,
+        createdAt:
+          listing.createdAt instanceof Date
+            ? listing.createdAt.toISOString()
+            : String(listing.createdAt),
+      };
+    });
+
+    return [...fromBot, ...fromPosts].sort((a, b) =>
+      a.createdAt < b.createdAt ? 1 : -1
+    );
   })
   .post(
     "/",

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { toast } from "sonner";
-import type { CreateListingDraft, District, RoomCount } from "@core/shared-types";
+import type { CityId, CreateListingDraft, District, RoomCount } from "@core/shared-types";
 import { useRouter } from "@/i18n/routing";
 import { AuthSheet } from "@/components/auth/AuthSheet";
 import { Button } from "@/components/ui/Button";
@@ -17,7 +17,14 @@ import { ToggleGroup } from "@/components/ui/ToggleGroup";
 import { createListing, updateListingStatus } from "@/lib/mock-db";
 import { useMockStore } from "@/lib/mock-db/store";
 import { useMounted } from "@/hooks/useMounted";
-import { DISTRICTS, KASPI_CARD_MOCK, PRICING_PLANS, ROOM_OPTIONS } from "@/lib/constants";
+import {
+  CITIES,
+  DEFAULT_CITY,
+  districtsForCity,
+  KASPI_CARD_MOCK,
+  PRICING_PLANS,
+  ROOM_OPTIONS,
+} from "@/lib/constants";
 import { formatArea, formatPrice } from "@/lib/format";
 import { compressImage } from "@/lib/compress-image";
 
@@ -36,6 +43,7 @@ export function PostWizard({ editId }: { editId?: string }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [successId, setSuccessId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<CreateListingDraft>>({
+    city: DEFAULT_CITY,
     district: "esil",
     rooms: 2,
     furnished: "full",
@@ -58,9 +66,18 @@ export function PostWizard({ editId }: { editId?: string }) {
 
   const progress = (step / STEPS) * 100;
 
-  const districtOptions = useMemo(
-    () => DISTRICTS.map((d) => ({ value: d, label: td(`districts.${d}`) })),
+  const cityOptions = useMemo(
+    () => CITIES.map((c) => ({ value: c, label: td(`cities.${c}`) })),
     [td]
+  );
+
+  const districtOptions = useMemo(
+    () =>
+      districtsForCity(draft.city ?? DEFAULT_CITY).map((d) => ({
+        value: d,
+        label: td(`districts.${d}`),
+      })),
+    [td, draft.city]
   );
 
   function patch(next: Partial<CreateListingDraft>) {
@@ -70,6 +87,7 @@ export function PostWizard({ editId }: { editId?: string }) {
   function validateStep() {
     if (step === 1) {
       const schema = z.object({
+        city: z.string(),
         district: z.string(),
         address: z.string().min(3),
         complex: z.string().min(2),
@@ -102,7 +120,7 @@ export function PostWizard({ editId }: { editId?: string }) {
     }
     if (step === 4) {
       const phone = (draft.contactPhone ?? "").replace(/\D/g, "");
-      if (phone.length < 11) {
+      if (phone.length < 8 || phone.length > 15) {
         setErrors({ form: t("errors.phone") });
         return false;
       }
@@ -181,6 +199,24 @@ export function PostWizard({ editId }: { editId?: string }) {
 
       {step === 1 ? (
         <div className="space-y-4">
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium text-ink">{t("city")}</p>
+            <Select
+              options={cityOptions}
+              value={draft.city}
+              onValueChange={(value) => {
+                const city = value as CityId;
+                const nextDistricts = districtsForCity(city);
+                patch({
+                  city,
+                  district: nextDistricts.includes(draft.district as District)
+                    ? draft.district
+                    : nextDistricts[0],
+                });
+              }}
+              placeholder={t("city")}
+            />
+          </div>
           <div className="space-y-1.5">
             <p className="text-sm font-medium text-ink">{t("district")}</p>
             <Select

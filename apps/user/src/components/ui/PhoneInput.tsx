@@ -2,9 +2,21 @@
 
 import { Input } from "./Input";
 
-function formatLocalDigits(digits: string): string {
-  const d = digits.replace(/\D/g, "").slice(0, 10);
-  const parts = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 8), d.slice(8, 10)].filter(Boolean);
+function formatDigits(digits: string): string {
+  const d = digits.replace(/\D/g, "").slice(0, 15);
+  // KZ-style grouping when it looks like a national mobile after country code 7
+  if (d.startsWith("7") && d.length <= 11) {
+    const local = d.slice(1);
+    const parts = [d.slice(0, 1), local.slice(0, 3), local.slice(3, 6), local.slice(6, 8), local.slice(8, 10)].filter(
+      Boolean
+    );
+    return parts.join(" ");
+  }
+  // Light grouping for other country codes
+  const parts: string[] = [];
+  for (let i = 0; i < d.length; i += 3) {
+    parts.push(d.slice(i, i + 3));
+  }
   return parts.join(" ");
 }
 
@@ -18,7 +30,7 @@ type PhoneInputProps = {
   id?: string;
 };
 
-/** Always +7 prefix; stores E.164 like +77001234567 */
+/** International E.164 input (+ any country). Stores like +998507193044 / +77001234567 */
 export function PhoneInput({
   value,
   onChange,
@@ -28,8 +40,8 @@ export function PhoneInput({
   disabled,
   id,
 }: PhoneInputProps) {
-  const digits = value.replace(/\D/g, "").replace(/^7/, "");
-  const display = formatLocalDigits(digits);
+  const digits = value.replace(/\D/g, "").slice(0, 15);
+  const display = formatDigits(digits);
 
   return (
     <Input
@@ -40,12 +52,12 @@ export function PhoneInput({
       disabled={disabled}
       inputMode="tel"
       autoComplete="tel"
-      placeholder="700 000 00 00"
+      placeholder="7 700 000 00 00"
       value={display}
-      leading={<span className="shrink-0 text-[15px] font-medium text-ink">+7</span>}
+      leading={<span className="shrink-0 text-[15px] font-medium text-ink">+</span>}
       onChange={(e) => {
-        const next = e.target.value.replace(/\D/g, "").slice(0, 10);
-        onChange(next ? `+7${next}` : "");
+        const next = e.target.value.replace(/\D/g, "").slice(0, 15);
+        onChange(next ? `+${next}` : "");
       }}
     />
   );

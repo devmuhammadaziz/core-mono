@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Jayla — rentals in Astana",
-    "description": "Find a home in Astana. Verified listings and direct owner contact."
+    "title": "Jayla — rentals in Kazakhstan",
+    "description": "Find a home across Kazakhstan. Verified listings and direct owner contact."
   },
   "nav": {
     "main": "Main navigation",
@@ -28,7 +28,7 @@
     "label": "Language"
   },
   "footer": {
-    "tagline": "A calm way to rent in Astana.",
+    "tagline": "A calm way to rent in Kazakhstan.",
     "explore": "Explore",
     "rent": "Rent",
     "post": "Post a listing",
@@ -46,8 +46,8 @@
     "rights": "All rights reserved."
   },
   "home": {
-    "eyebrow": "Astana · 2 400+ verified listings",
-    "headline": "Find your home in Astana",
+    "eyebrow": "Kazakhstan · 2 400+ verified listings",
+    "headline": "Find your home in Kazakhstan",
     "subtitle": "Clean listings, clear prices, and direct contact with owners.",
     "where": "Where",
     "district": "District",
@@ -63,13 +63,16 @@
     "priceUpTo": "up to {price}",
     "find": "Search",
     "showResults": "Show listings",
-    "whereSearch": "District or complex",
+    "whereSearch": "City, district or complex",
     "whereEmpty": "Nothing found",
+    "anyCity": "Any city",
+    "citiesGroup": "Cities",
     "districtsGroup": "Districts",
     "complexesGroup": "Complexes",
     "search": "Search",
     "mobileSearchTitle": "Where do you want to move?",
-    "mobileSearchHint": "District · Rooms · Price",
+    "mobileSearchHint": "City · Rooms · Price",
+    "popularCities": "Popular cities",
     "searchSheetTitle": "Search rentals",
     "fresh": "Fresh listings",
     "popularDistricts": "Popular districts",
@@ -117,7 +120,7 @@
     },
     "landlord": {
       "title": "Own an apartment? Post it in 5 minutes",
-      "body": "Reach renters across Astana with photos and clear pricing.",
+      "body": "Reach renters across Kazakhstan with photos and clear pricing.",
       "cta": "Post a listing"
     }
   },
@@ -132,11 +135,50 @@
     "newToday": "New today",
     "districts": {
       "esil": "Esil",
-      "almaty": "Almaty",
+      "almaty": "Almaty district",
       "saryarka": "Saryarka",
       "baikonur": "Baikonur",
       "nura": "Nura",
-      "koshi": "Koshi"
+      "koshi": "Koshi",
+      "almaly": "Almaly",
+      "bostandyk": "Bostandyk",
+      "medeu": "Medeu",
+      "auezov": "Auezov",
+      "turksib": "Turksib",
+      "zhetysu": "Zhetysu",
+      "nauryzbai": "Nauryzbai",
+      "alatau": "Alatau",
+      "abai": "Abai",
+      "al_farabi": "Al-Farabi",
+      "enbekshi": "Enbekshi",
+      "karatau": "Karatau",
+      "kazybek_bi": "Kazybek bi",
+      "oktyabr": "Oktyabr",
+      "alihan": "Alihan",
+      "center": "Center",
+      "north": "North",
+      "south": "South",
+      "east": "East",
+      "west": "West",
+      "other": "Other"
+    },
+    "cities": {
+      "astana": "Astana",
+      "almaty": "Almaty",
+      "shymkent": "Shymkent",
+      "karaganda": "Karaganda",
+      "aktobe": "Aktobe",
+      "taraz": "Taraz",
+      "pavlodar": "Pavlodar",
+      "oskemen": "Oskemen",
+      "semey": "Semey",
+      "atyrau": "Atyrau",
+      "kostanay": "Kostanay",
+      "kyzylorda": "Kyzylorda",
+      "petropavl": "Petropavl",
+      "aktau": "Aktau",
+      "turkistan": "Turkistan",
+      "oral": "Oral"
     }
   },
   "favorites": {
@@ -186,9 +228,9 @@
     }
   },
   "search": {
-    "metaTitle": "Apartments for rent in Astana",
-    "metaDescription": "Filter Astana rentals by district, rooms and price.",
-    "title": "Apartments for rent in Astana",
+    "metaTitle": "Apartments for rent in Kazakhstan",
+    "metaDescription": "Filter Kazakhstan rentals by city, district, rooms and price.",
+    "title": "Apartments for rent in Kazakhstan",
     "count": "{count} listings",
     "filters": "Filters",
     "district": "District",
@@ -213,7 +255,7 @@
     "sortArea": "Largest area",
     "saveSearch": "Save this search",
     "searchName": "Name",
-    "defaultSearchName": "My Astana search",
+    "defaultSearchName": "My Kazakhstan search",
     "notifyTelegram": "Notify via Telegram",
     "saved": "Search saved",
     "removeFilter": "Remove filter",
@@ -223,11 +265,12 @@
     "emptyBody": "Try resetting filters or widening the price range.",
     "loadMore": "Load more",
     "showCount": "Show {count}",
-    "showListings": "Show {count} listings"
+    "showListings": "Show {count} listings",
+    "city": "City"
   },
   "detail": {
     "rent": "Rent",
-    "ogDescription": "Apartment for rent in Astana on Jayla",
+    "ogDescription": "Apartment for rent in Kazakhstan on Jayla",
     "showAll": "Show all {count} photos",
     "galleryDescription": "Listing photo gallery",
     "rooms": "Rooms",
@@ -348,10 +391,11 @@
       "basics": "Fill address, area, floors and price",
       "details": "Add a clear title and description (40–800 chars)",
       "photos": "Add at least one photo",
-      "phone": "Enter a valid Kazakhstan phone",
+      "phone": "Enter a valid phone number with country code",
       "receipt": "PDF only, max 5MB",
       "submit": "Could not submit listing"
-    }
+    },
+    "city": "City"
   },
   "profile": {
     "signInTitle": "Your profile",
@@ -429,7 +473,7 @@
   },
   "landlords": {
     "title": "For landlords",
-    "intro": "Jayla helps owners reach serious renters in Astana without spam calls.",
+    "intro": "Jayla helps owners reach serious renters in Kazakhstan without spam calls.",
     "b1": "Verified listing badge builds trust",
     "b2": "Direct Telegram and phone contact",
     "b3": "Clear pricing and payment receipt flow",
@@ -516,14 +560,14 @@
   },
   "about": {
     "title": "About Jayla",
-    "p1": "Jayla is a rental marketplace built for Astana — calm, photo-first and mobile.",
+    "p1": "Jayla is a rental marketplace built for Kazakhstan — calm, photo-first and mobile.",
     "p2": "We focus on verified listings, direct owner contact and clear pricing.",
     "p3": "The product is local-first: Russian content, Kazakh and English interface."
   },
   "terms": {
     "title": "Terms of use",
     "h1": "1. Service",
-    "p1": "Jayla provides a platform to publish and discover rental listings in Astana. We are not a party to rental contracts between users.",
+    "p1": "Jayla provides a platform to publish and discover rental listings in Kazakhstan. We are not a party to rental contracts between users.",
     "h2": "2. Accounts",
     "p2": "You are responsible for account security and for accurate profile information.",
     "h3": "3. Listings",

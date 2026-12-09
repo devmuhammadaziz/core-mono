@@ -46,8 +46,9 @@ Radix primitives + our tokens: Select, Combobox (cmdk), Popover, DropdownMenu, T
 - Mobile: bar collapses to ONE row (SearchNormal1 icon + "Куда вы хотите переехать?" + subline "Район · Комнаты · Цена") opening a full-screen Drawer with the 3 pickers stacked as accordion sections and a sticky primary "Показать N объявлений" button.
 
 ## Filter bar (/listings)
-- NOT inside a bordered container. A sticky row (surface bg, border-bottom only after scroll) with: [District pill] [Rooms pill] [Price pill] [More filters pill with Setting4 icon + active count] ... spacer ... [Verified-only Switch inline label "Проверенные"] [Sort DropdownMenu trigger with Sort icon + current label].
-- District pill popover: search input + checkbox list with listing counts, multi-select, footer "Сбросить" ghost + "Показать N" primary.
+- NOT inside a bordered container. A sticky row (surface bg, border-bottom only after scroll) with: [City pill] [District pill] [Rooms pill] [Price pill] [More filters pill with Setting4 icon + active count] ... spacer ... [Verified-only Switch inline label "Проверенные"] [Sort DropdownMenu trigger with Sort icon + current label].
+- City pill popover: checkbox list of Kazakhstan cities with listing counts, multi-select; clearing city also clears district.
+- District pill popover: search input + checkbox list scoped to selected city(ies) with listing counts, multi-select, footer "Сбросить" ghost + "Показать N" primary.
 - Rooms pill popover: ToggleGroup as above. Price pill: same price picker as hero.
 - More filters = Dialog (desktop, 560 wide, scrollable) / Drawer (mobile): sections with Switch rows (Pets, Children, Furnished, New only) , area range slider, floor options (not first, not last), building type ToggleGroup, condition. Sticky footer: "Сбросить всё" + primary "Показать N объявлений" (live count).
 - Row scrolls horizontally on small screens (no-scrollbar, edge fades), pills never wrap or shrink.

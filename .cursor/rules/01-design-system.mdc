@@ -38,7 +38,7 @@ Light only (NO dark mode): --primary #2563EB; --primary-hover #1D4ED8; --primary
 - Mobile is designed first at 360px. Every horizontal group that doesn't fit becomes a horizontal scroll rail with hidden scrollbar and edge fade.
 
 ## Core components
-- SearchBar (home hero): ONE white pill/rounded-2xl bar with 3 segments separated by vertical dividers: Where (district), Rooms, Max price, then a round/rounded primary Search button with SearchNormal1 icon INSIDE the bar on the right. Each segment = tiny label (12px, muted) over value (16px, ink). Mobile: collapses to a single tappable row "Where to live? Astana" that opens a full-screen sheet.
+- SearchBar (home hero): ONE white pill/rounded-2xl bar with 3 segments separated by vertical dividers: Where (city / district), Rooms, Max price, then a round/rounded primary Search button with SearchNormal1 icon INSIDE the bar on the right. Each segment = tiny label (12px, muted) over value (16px, ink). Mobile: collapses to a single tappable row "Where to live? Kazakhstan" that opens a full-screen sheet.
 - ListingCard: image 4:3 radius 16, object-cover, photo-count chip (Gallery icon) bottom-right, favorite Heart button top-right (36px white/80% blur circle), Verified badge top-left (gold bg, ink text, TickCircle icon). Below: price "250 000 ₸" bold 18 + "/month" muted; facts line "2 rooms · 54 m² · 5/12 floor" 14 ink; address line with Location icon muted 14, 1 line truncate; optional "New today" text in primary.
 - Photo placeholders while loading = --canvas shimmer. NEVER gradient fake images.
 - FilterPill: 40px high, 999 radius, 1px border, active = primary-soft bg + primary text + primary border.

@@ -12,6 +12,11 @@ export function filterListings(
 ): Listing[] {
   let items = listings.filter((item) => item.status === "ACTIVE");
 
+  const cities = asArray(params.city);
+  if (cities.length) {
+    items = items.filter((item) => cities.includes(item.city));
+  }
+
   const districts = asArray(params.district);
   if (districts.length) {
     items = items.filter((item) => districts.includes(item.district));
@@ -25,7 +30,7 @@ export function filterListings(
   if (params.q?.trim()) {
     const q = params.q.trim().toLowerCase();
     items = items.filter((item) =>
-      [item.title, item.address, item.complex, item.district]
+      [item.title, item.address, item.complex, item.city, item.district]
         .join(" ")
         .toLowerCase()
         .includes(q)

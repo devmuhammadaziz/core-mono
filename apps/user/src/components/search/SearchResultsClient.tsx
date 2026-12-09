@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { ArrowDown2, CloseCircle, SearchStatus, Setting4, Sort } from "iconsax-react";
 import { useTranslations } from "next-intl";
-import type { District, ListingCardDTO, ListingSearchParams, RoomCount } from "@core/shared-types";
+import type {
+  CityId,
+  District,
+  ListingCardDTO,
+  ListingSearchParams,
+  RoomCount,
+} from "@core/shared-types";
 import { useRouter } from "@/i18n/routing";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -42,7 +48,7 @@ import { PriceRangePicker } from "@/components/search/PriceRangePicker";
 import { RoomsPicker } from "@/components/search/RoomsPicker";
 import { SaveSearchSheet } from "@/components/search/SaveSearchSheet";
 import { getListings } from "@/lib/mock-db";
-import { DISTRICTS, PRICE_MAX, PRICE_MIN } from "@/lib/constants";
+import { CITIES, DISTRICTS_BY_CITY, PRICE_MAX, PRICE_MIN } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { useMounted } from "@/hooks/useMounted";
@@ -81,6 +87,7 @@ export function SearchResultsClient({
   const [total, setTotal] = useState(initialTotal);
   const [liveTotal, setLiveTotal] = useState(initialTotal);
   const [cursor, setCursor] = useState(initialCursor);
+  const [cityOpen, setCityOpen] = useState(false);
   const [districtOpen, setDistrictOpen] = useState(false);
   const [roomsOpen, setRoomsOpen] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
@@ -108,21 +115,46 @@ export function SearchResultsClient({
     };
   }, [draft]);
 
+  const cityCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of CITIES) map.set(c, 0);
+    for (const listing of SEED_LISTINGS) {
+      map.set(listing.city, (map.get(listing.city) ?? 0) + 1);
+    }
+    return map;
+  }, []);
+
   const districtCounts = useMemo(() => {
     const map = new Map<string, number>();
-    for (const d of DISTRICTS) map.set(d, 0);
     for (const listing of SEED_LISTINGS) {
       map.set(listing.district, (map.get(listing.district) ?? 0) + 1);
     }
     return map;
   }, []);
 
+  const appliedCities = asArray(filters.city) as CityId[];
   const appliedDistricts = asArray(filters.district) as District[];
   const appliedRooms = asArray(filters.rooms) as RoomCount[];
+  const selectedCities = asArray(draft.city) as CityId[];
   const selectedDistricts = asArray(draft.district) as District[];
   const selectedRooms = asArray(draft.rooms) as RoomCount[];
   const priceMin = draft.priceMin ?? PRICE_MIN;
   const priceMax = draft.priceMax ?? PRICE_MAX;
+
+  const districtChoices = useMemo(() => {
+    const cities = selectedCities.length ? selectedCities : [...CITIES];
+    const seen = new Set<District>();
+    const out: District[] = [];
+    for (const city of cities) {
+      for (const d of DISTRICTS_BY_CITY[city]) {
+        if (!seen.has(d)) {
+          seen.add(d);
+          out.push(d);
+        }
+      }
+    }
+    return out;
+  }, [selectedCities]);
 
   const moreCount = [
     draft.pets,
@@ -140,6 +172,16 @@ export function SearchResultsClient({
     const chips: { key: string; label: string; clear: () => ListingSearchParams }[] = [];
     if (filters.q) {
       chips.push({ key: "q", label: filters.q, clear: () => ({ ...filters, q: undefined }) });
+    }
+    for (const c of asArray(filters.city)) {
+      chips.push({
+        key: `c-${c}`,
+        label: td(`cities.${c}`),
+        clear: () => {
+          const list = asArray(filters.city).filter((x) => x !== c);
+          return { ...filters, city: list.length ? list : undefined };
+        },
+      });
     }
     for (const d of asArray(filters.district)) {
       chips.push({
@@ -218,6 +260,28 @@ export function SearchResultsClient({
           ? t("sortArea")
           : t("sortNewest");
 
+  const cityPanel = (
+    <div className="space-y-3">
+      <div className="-mx-1 max-h-[280px] space-y-0.5 overflow-y-auto pr-1">
+        {CITIES.map((c) => (
+          <Checkbox
+            key={c}
+            layout="row"
+            label={td(`cities.${c}`)}
+            hint={String(cityCounts.get(c) ?? 0)}
+            checked={selectedCities.includes(c)}
+            onCheckedChange={(checked) => {
+              const next = checked
+                ? [...selectedCities, c]
+                : selectedCities.filter((x) => x !== c);
+              setDraft({ ...draft, city: next.length ? next : undefined, district: undefined });
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+
   const districtPanel = (
     <div className="space-y-3">
       <Input
@@ -227,23 +291,25 @@ export function SearchResultsClient({
         aria-label={th("whereSearch")}
       />
       <div className="-mx-1 max-h-[280px] space-y-0.5 overflow-y-auto pr-1">
-        {DISTRICTS.filter((d) =>
-          td(`districts.${d}`).toLowerCase().includes(districtQuery.toLowerCase())
-        ).map((d) => (
-          <Checkbox
-            key={d}
-            layout="row"
-            label={td(`districts.${d}`)}
-            hint={String(districtCounts.get(d) ?? 0)}
-            checked={selectedDistricts.includes(d)}
-            onCheckedChange={(checked) => {
-              const next = checked
-                ? [...selectedDistricts, d]
-                : selectedDistricts.filter((x) => x !== d);
-              setDraft({ ...draft, district: next.length ? next : undefined });
-            }}
-          />
-        ))}
+        {districtChoices
+          .filter((d) =>
+            td(`districts.${d}`).toLowerCase().includes(districtQuery.toLowerCase())
+          )
+          .map((d) => (
+            <Checkbox
+              key={d}
+              layout="row"
+              label={td(`districts.${d}`)}
+              hint={String(districtCounts.get(d) ?? 0)}
+              checked={selectedDistricts.includes(d)}
+              onCheckedChange={(checked) => {
+                const next = checked
+                  ? [...selectedDistricts, d]
+                  : selectedDistricts.filter((x) => x !== d);
+                setDraft({ ...draft, district: next.length ? next : undefined });
+              }}
+            />
+          ))}
       </div>
     </div>
   );
@@ -355,6 +421,36 @@ export function SearchResultsClient({
       >
         <div className="flex items-center gap-2">
           <div className="edge-fade-x-end no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5">
+            <Popover
+              open={cityOpen}
+              onOpenChange={(open) => {
+                setCityOpen(open);
+                if (open) setDraft(filters);
+              }}
+            >
+              <PopoverTrigger asChild>
+                <FilterPill active={appliedCities.length > 0} count={appliedCities.length}>
+                  {t("city")}
+                </FilterPill>
+              </PopoverTrigger>
+              <PopoverContent className="w-[320px]" align="start" collisionPadding={16}>
+                {cityPanel}
+                <div className="mt-3 flex gap-2 border-t border-border pt-3">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="flex-1"
+                    onClick={() => setDraft({ ...draft, city: undefined, district: undefined })}
+                  >
+                    {t("reset")}
+                  </Button>
+                  <Button type="button" className="flex-1" onClick={applyDraft}>
+                    {t("showCount", { count: liveTotal })}
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+
             <Popover
               open={districtOpen}
               onOpenChange={(open) => {

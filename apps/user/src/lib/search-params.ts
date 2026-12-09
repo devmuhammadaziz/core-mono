@@ -1,5 +1,6 @@
 import type {
   BuildingStructure,
+  CityId,
   District,
   ListingSearchParams,
   ListingSort,
@@ -15,6 +16,7 @@ function multi(value: string | string[] | undefined): string[] {
 export function parseSearchParams(
   input: Record<string, string | string[] | undefined>
 ): ListingSearchParams {
+  const cities = multi(input.city).filter(Boolean) as CityId[];
   const districts = multi(input.district).filter(Boolean) as District[];
   const rooms = multi(input.rooms)
     .map(Number)
@@ -23,6 +25,7 @@ export function parseSearchParams(
 
   return {
     q: typeof input.q === "string" ? input.q : undefined,
+    city: cities.length ? cities : undefined,
     district: districts.length ? districts : undefined,
     rooms: rooms.length ? rooms : undefined,
     priceMin: input.priceMin ? Number(input.priceMin) : undefined,
@@ -48,6 +51,10 @@ export function parseSearchParams(
 export function toQuery(params: ListingSearchParams): string {
   const sp = new URLSearchParams();
   if (params.q) sp.set("q", params.q);
+  if (params.city) {
+    const c = Array.isArray(params.city) ? params.city : [params.city];
+    if (c.length) sp.set("city", c.join(","));
+  }
   if (params.district) {
     const d = Array.isArray(params.district) ? params.district : [params.district];
     if (d.length) sp.set("district", d.join(","));

@@ -23,7 +23,7 @@ src/
 - Cursor pagination (createdAt + _id). Max limit 24.
 
 ## Listing model
-title, description, price(Number, tenge), district(enum), rooms(1..6 | "studio"), area(m2), floor, floorsTotal, buildingType, furnished, pets, deposit, contactPhone, photos[{url, thumbUrl, w, h}], orderCode, receipt{ key, sha256, flags[] }, status, source, authorId, publishedAt, expiresAt, views, createdAt.
+title, description, price(Number, tenge), city(enum of Kazakhstan cities), district(scoped by city), rooms(1..6 | "studio"), area(m2), floor, floorsTotal, buildingType, furnished, pets, deposit, contactPhone, photos[{url, thumbUrl, w, h}], orderCode, receipt{ key, sha256, flags[] }, status, source, authorId, publishedAt, expiresAt, views, createdAt.
 - Indexes defined in model file (see performance rule). Enums come from shared-types.
 - Listing is visible publicly ONLY when status === "ACTIVE" and expiresAt > now. Enforce in the query, not in the UI.
 - Add status "PENDING_REVIEW" between payment submit and approval; keep legacy values valid.

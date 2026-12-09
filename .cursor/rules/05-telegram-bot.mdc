@@ -1,37 +1,29 @@
 ---
-alwaysApply: true
+description: Telegram bot rules for apps/telegram-bot (Python 3.11, aiogram v3). Overrides older bot rules.
+globs: apps/telegram-bot/**,apps/api-main/src/modules/bot/**
+alwaysApply: false
 ---
-# telegram-bot: Python 3.11 + aiogram v3 + httpx
 
-## Architecture
+# Architecture
 bot/
-  main.py, config.py (pydantic-settings, validates env)
-  api_client.py        # single httpx.AsyncClient, base URL, X-Service-Token, timeouts 10s, retries on 5xx
-  routers/ start.py, landlord.py (post listing FSM), tenant.py (subscriptions), admin.py (approve/reject), common.py
-  states.py            # StatesGroup classes
-  keyboards.py         # all inline/reply keyboards, built from i18n keys
-  i18n/ ru.json kk.json en.json
-  middlewares/ throttling.py, user_lang.py, error_logging.py
-- BOT HAS NO BUSINESS LOGIC. It collects input, calls the API, shows results. Validation of truth lives in the API.
-- Fully async. No blocking calls. Type hints everywhere. FSM storage: Redis in prod, memory in dev.
+  main.py, config.py (pydantic-settings, crash on missing env)
+  api_client.py: ONE httpx.AsyncClient, X-Service-Token header, timeout 10s, 2 retries on timeout/5xx, typed methods, never log phones or tokens
+  i18n/ru.py, kk.py, t(lang, key, **kw). A missing key raises in dev.
+  flows/steps.py (declarative step registry), engine.py (generic handlers), validators.py (pure functions), options.py (enums + labels)
+  render/post.py (HTML builder + caption splitting), render/publish.py (send photo/album/text to any chat)
+  routers/start.py, menu.py, posting.py, settings.py, mylistings.py, moderation.py
+  middlewares/throttle.py, user_ctx.py, album.py (media-group aggregation), errors.py
+  keyboards.py
+tests/test_validators.py, tests/test_post_render.py (pytest)
 
-## Landlord flow (FSM)
-language -> district (inline keyboard) -> rooms -> area -> floor -> price (validate number) -> description (max 800 chars) -> photos (1-10, album handling) -> phone (contact button or typed) -> preview card with Edit/Confirm -> API creates listing PENDING_PAYMENT -> show order code AD-XXXX + Kaspi instructions -> user sends PDF receipt -> API stores it -> admin notification.
-- Every step has a "Back" and "Cancel" button. Validate each input immediately with a clear message.
-- Reject non-PDF receipts politely and explain. Max 5MB.
-
-## Tenant flow
-/subscribe: pick district(s), rooms, max price -> saved via API. /subscriptions to list/delete. New ACTIVE listing push = photo + price + key facts + button "Open on jayla.kz".
-
-## Admin flow
-Admin message: listing summary, order code, amount, receipt file, flags from API. Buttons Approve / Reject (with reason picker). Check from_user.id in ADMIN_TELEGRAM_IDS. After action, edit the message to show result + who did it. Idempotent.
-
-## UX
-- Messages short, friendly, one emoji max per message, HTML parse mode with escaped user input.
-- Always answer callback queries. Show typing action for slow calls. Never leave the user at a dead end: every message has a next action.
-- Default language Russian, switchable (ru/kk/en), stored per user.
-
-## Reliability & security
-- Graceful errors: user sees "Something went wrong, try again", details go to logs. Throttle 1 msg/sec/user.
-- Follow the security rule: allow-listed admins, service token, no secrets in logs.
-- Run command stays `python dev`. Do not start the bot yourself.
+# Rules
+- The bot stores NOTHING itself. Users and listings live in MongoDB through api-main. The bot never connects to Mongo.
+- Posting uses a DECLARATIVE STEP ENGINE: each step = key, applies_to(draft), prompt(lang), input_type (choice | multi | number | text | photos | phone | date), validator, normalizer, skippable. The engine finds the next applicable step. NEVER copy-paste one handler per question.
+- Geography is Kazakhstan-wide: city step BEFORE district; districts come from DISTRICTS_BY_CITY[city]. Changing city clears district. Never hardcode Astana-only districts.
+- Every validator is a pure function with unit tests. User input is never trusted: trim, NFKC-normalize, then validate.
+- Free text is stored plain. ALWAYS html.escape before inserting in HTML posts. parse_mode=HTML only.
+- Choices = inline keyboards (edit the same message). Free-input steps = reply keyboard [Back][Cancel] (+ [Skip] when optional). The final confirmation uses a REPLY keyboard, never inline.
+- All user-facing text goes through i18n (ru, kk). Admin group UI is English and hardcoded in routers/moderation.py only.
+- Channel posts render in CHANNEL_POST_LANG (default ru).
+- Security: only ADMIN_TELEGRAM_IDS may press moderation buttons (check callback.from_user.id AND chat id). callback_data under 64 bytes, always re-verified on the server. Contact sharing is accepted only if contact.user_id == message.from_user.id. Throttle 1 msg / 0.7s per user. Global error handler: user sees a friendly message, details go to logs.
+- Never run the bot yourself. The run command stays `python dev`.

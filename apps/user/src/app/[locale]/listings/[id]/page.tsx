@@ -46,7 +46,8 @@ export default async function ListingDetailPage({ params }: PageProps) {
     description: listing.description,
     address: {
       "@type": "PostalAddress",
-      addressLocality: "Astana",
+      addressLocality: listing.city,
+      addressRegion: "Kazakhstan",
       streetAddress: listing.address,
     },
     floorSize: {

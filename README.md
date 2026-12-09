@@ -1,6 +1,6 @@
 # core-mono
 
-Production-ready Turborepo monorepo for an Astana rental / listing platform.
+Production-ready Turborepo monorepo for a Kazakhstan rental / listing platform.
 
 | App | Path | Port | Stack |
 |-----|------|------|-------|

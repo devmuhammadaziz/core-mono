@@ -7,6 +7,8 @@ import { authRoutes } from "./routes/auth";
 import { postsRoutes } from "./routes/posts";
 import { usersRoutes } from "./routes/users";
 import { adminRoutes } from "./routes/admin";
+import { adminUsersRoutes } from "./modules/admin/admin.users.routes";
+import { botRoutes } from "./modules/bot";
 
 const PORT = Number(process.env.PORT ?? 8000);
 const MONGODB_URI =
@@ -34,7 +36,7 @@ const app = new Elysia()
         info: {
           title: "Steppe API",
           version: "0.1.0",
-          description: "Astana rental / listing platform API",
+          description: "Kazakhstan rental / listing platform API",
         },
       },
     })
@@ -44,6 +46,8 @@ const app = new Elysia()
   .use(postsRoutes)
   .use(usersRoutes)
   .use(adminRoutes)
+  .use(botRoutes)
+  .use(adminUsersRoutes)
   .listen(PORT);
 
 console.log(`[api-main] listening on http://localhost:${app.server?.port}`);

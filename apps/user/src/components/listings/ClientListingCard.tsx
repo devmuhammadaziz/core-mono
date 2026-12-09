@@ -59,7 +59,8 @@ export function ClientListingCard({ listing, priority, className }: Props) {
           <p className="flex items-center gap-1 truncate text-sm text-muted">
             <Location size={16} color="currentColor" variant="Bold" aria-hidden />
             <span className="truncate">
-              {t(`districts.${listing.district}`)} · {listing.address}
+              {t(`cities.${listing.city}`)} · {t(`districts.${listing.district}`)} ·{" "}
+              {listing.address}
             </span>
           </p>
           {listing.isNew ? (

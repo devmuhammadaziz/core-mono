@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Jayla — аренда в Астане",
-    "description": "Квартиры в Астане. Проверенные объявления и прямой контакт."
+    "title": "Jayla — аренда по Казахстану",
+    "description": "Квартиры по всему Казахстану. Проверенные объявления и прямой контакт."
   },
   "nav": {
     "main": "Навигация",
@@ -28,7 +28,7 @@
     "label": "Язык"
   },
   "footer": {
-    "tagline": "Спокойный поиск аренды в Астане.",
+    "tagline": "Спокойный поиск аренды по Казахстану.",
     "explore": "Разделы",
     "rent": "Аренда",
     "post": "Разместить",
@@ -46,8 +46,8 @@
     "rights": "Все права защищены."
   },
   "home": {
-    "eyebrow": "Астана · 2 400+ проверенных объявлений",
-    "headline": "Найдите дом в Астане",
+    "eyebrow": "Казахстан · 2 400+ проверенных объявлений",
+    "headline": "Найдите дом в Казахстане",
     "subtitle": "Чистые объявления, понятные цены и прямой контакт.",
     "where": "Где",
     "district": "Район",
@@ -63,13 +63,13 @@
     "priceUpTo": "до {price}",
     "find": "Найти",
     "showResults": "Показать объявления",
-    "whereSearch": "Район или ЖК",
+    "whereSearch": "Город, район или ЖК",
     "whereEmpty": "Ничего не найдено",
     "districtsGroup": "Районы",
     "complexesGroup": "ЖК",
     "search": "Искать",
     "mobileSearchTitle": "Куда вы хотите переехать?",
-    "mobileSearchHint": "Район · Комнаты · Цена",
+    "mobileSearchHint": "Город · Комнаты · Цена",
     "searchSheetTitle": "Поиск аренды",
     "fresh": "Свежие объявления",
     "popularDistricts": "Популярные районы",
@@ -117,9 +117,12 @@
     },
     "landlord": {
       "title": "Сдаёте квартиру? Разместите за 5 минут",
-      "body": "Достигните арендаторов по всей Астане.",
+      "body": "Находите арендаторов по всему Казахстану с фото и понятными ценами.",
       "cta": "Разместить объявление"
-    }
+    },
+    "anyCity": "Любой город",
+    "citiesGroup": "Города",
+    "popularCities": "Популярные города"
   },
   "listing": {
     "verified": "Проверено",
@@ -132,11 +135,50 @@
     "newToday": "Новое сегодня",
     "districts": {
       "esil": "Есиль",
-      "almaty": "Алматы",
+      "almaty": "Алматы (район)",
       "saryarka": "Сарыарка",
       "baikonur": "Байконур",
       "nura": "Нұра",
-      "koshi": "Қосшы"
+      "koshi": "Косшы",
+      "almaly": "Алмалы",
+      "bostandyk": "Бостандык",
+      "medeu": "Медеу",
+      "auezov": "Ауэзов",
+      "turksib": "Турксиб",
+      "zhetysu": "Жетысу",
+      "nauryzbai": "Наурызбай",
+      "alatau": "Алатау",
+      "abai": "Абай",
+      "al_farabi": "Аль-Фараби",
+      "enbekshi": "Енбекши",
+      "karatau": "Каратау",
+      "kazybek_bi": "Казыбек би",
+      "oktyabr": "Октябрьский",
+      "alihan": "Алихан",
+      "center": "Центр",
+      "north": "Север",
+      "south": "Юг",
+      "east": "Восток",
+      "west": "Запад",
+      "other": "Другой"
+    },
+    "cities": {
+      "astana": "Астана",
+      "almaty": "Алматы",
+      "shymkent": "Шымкент",
+      "karaganda": "Караганда",
+      "aktobe": "Актобе",
+      "taraz": "Тараз",
+      "pavlodar": "Павлодар",
+      "oskemen": "Усть-Каменогорск",
+      "semey": "Семей",
+      "atyrau": "Атырау",
+      "kostanay": "Костанай",
+      "kyzylorda": "Кызылорда",
+      "petropavl": "Петропавловск",
+      "aktau": "Актау",
+      "turkistan": "Туркестан",
+      "oral": "Уральск"
     }
   },
   "favorites": {
@@ -186,9 +228,9 @@
     }
   },
   "search": {
-    "metaTitle": "Аренда квартир в Астане",
-    "metaDescription": "Фильтры по району, комнатам и цене.",
-    "title": "Аренда квартир в Астане",
+    "metaTitle": "Квартиры в аренду по Казахстану",
+    "metaDescription": "Фильтруйте аренду по городу, району, комнатам и цене.",
+    "title": "Квартиры в аренду по Казахстану",
     "count": "{count} объявлений",
     "filters": "Фильтры",
     "district": "Район",
@@ -213,7 +255,7 @@
     "sortArea": "Больше площадь",
     "saveSearch": "Сохранить поиск",
     "searchName": "Название",
-    "defaultSearchName": "Мой поиск по Астане",
+    "defaultSearchName": "Мой поиск по Казахстану",
     "notifyTelegram": "Уведомления в Telegram",
     "saved": "Поиск сохранён",
     "removeFilter": "Убрать фильтр",
@@ -223,11 +265,12 @@
     "emptyBody": "Сбросьте фильтры или расширьте цену.",
     "loadMore": "Показать ещё",
     "showCount": "Показать {count}",
-    "showListings": "Показать {count} объявлений"
+    "showListings": "Показать {count} объявлений",
+    "city": "Город"
   },
   "detail": {
     "rent": "Аренда",
-    "ogDescription": "Квартира в аренду в Астане на Jayla",
+    "ogDescription": "Квартира в аренду в Казахстане на Jayla",
     "showAll": "Все {count} фото",
     "galleryDescription": "Галерея фотографий объявления",
     "rooms": "Комнаты",
@@ -348,10 +391,11 @@
       "basics": "Fill address, area, floors and price",
       "details": "Add a clear title and description (40–800 chars)",
       "photos": "Add at least one photo",
-      "phone": "Enter a valid Kazakhstan phone",
+      "phone": "Введите номер телефона с кодом страны",
       "receipt": "PDF only, max 5MB",
       "submit": "Could not submit listing"
-    }
+    },
+    "city": "Город"
   },
   "profile": {
     "signInTitle": "Профиль",
@@ -429,7 +473,7 @@
   },
   "landlords": {
     "title": "Собственникам",
-    "intro": "Jayla помогает сдавать жильё в Астане без спама.",
+    "intro": "Jayla помогает собственникам находить серьёзных арендаторов по Казахстану без спама.",
     "b1": "Бейдж проверки повышает доверие",
     "b2": "Прямой Telegram и телефон",
     "b3": "Прозрачная оплата публикации",
@@ -516,14 +560,14 @@
   },
   "about": {
     "title": "О Jayla",
-    "p1": "Jayla — маркетплейс аренды для Астаны.",
+    "p1": "Jayla — маркетплейс аренды по Казахстану: спокойный, с акцентом на фото и мобильный.",
     "p2": "Фокус на проверке, прямом контакте и понятных ценах.",
     "p3": "Интерфейс на RU/KK/EN, контент объявлений на русском."
   },
   "terms": {
     "title": "Terms of use",
     "h1": "1. Service",
-    "p1": "Jayla provides a platform to publish and discover rental listings in Astana. We are not a party to rental contracts between users.",
+    "p1": "Jayla предоставляет платформу для публикации и поиска объявлений об аренде по Казахстану. Мы не являемся стороной договора аренды.",
     "h2": "2. Accounts",
     "p2": "You are responsible for account security and for accurate profile information.",
     "h3": "3. Listings",

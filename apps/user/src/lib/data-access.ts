@@ -1,10 +1,12 @@
 import type {
+  CityId,
+  CityStat,
   DistrictStat,
   Listing,
   ListingSearchParams,
   ListingsPage,
 } from "@core/shared-types";
-import { PAGE_SIZE } from "./constants";
+import { CITIES, DISTRICTS_BY_CITY, PAGE_SIZE } from "./constants";
 import { districtPhoto, heroPhoto, SEED_LISTINGS, toCard } from "./mock-data";
 import { filterListings, paginate } from "./mock-db/filters";
 
@@ -22,19 +24,22 @@ export async function getFreshListings(limit = 8): Promise<ListingCardView[]> {
 
 export async function getPopularDistricts(): Promise<DistrictStat[]> {
   const active = SEED_LISTINGS.filter((l) => l.status === "ACTIVE");
-  const districts = [
-    "esil",
-    "almaty",
-    "saryarka",
-    "baikonur",
-    "nura",
-    "koshi",
-  ] as const;
+  const districts = DISTRICTS_BY_CITY.astana;
   return districts.map((district, index) => ({
+    city: "astana" as CityId,
     district,
-    listingCount: active.filter((l) => l.district === district).length,
+    listingCount: active.filter((l) => l.city === "astana" && l.district === district).length,
     photo: districtPhoto(district, index),
   }));
+}
+
+export async function getPopularCities(): Promise<CityStat[]> {
+  const active = SEED_LISTINGS.filter((l) => l.status === "ACTIVE");
+  return CITIES.map((city, index) => ({
+    city,
+    listingCount: active.filter((l) => l.city === city).length,
+    photo: districtPhoto(DISTRICTS_BY_CITY[city][0] ?? "esil", index),
+  })).sort((a, b) => b.listingCount - a.listingCount);
 }
 
 export async function searchListings(
@@ -61,6 +66,7 @@ export async function getSimilarListings(
   const current = await getListingById(id);
   if (!current) return [];
   return filterListings(SEED_LISTINGS, {
+    city: current.city,
     district: current.district,
     sort: "newest",
   })

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Building4, Location, SearchNormal1 } from "iconsax-react";
 import { useTranslations } from "next-intl";
-import type { District, RoomCount } from "@core/shared-types";
+import type { CityId, District, RoomCount } from "@core/shared-types";
 import { useRouter } from "@/i18n/routing";
 import {
   Accordion,
@@ -25,8 +25,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover
 import { PriceRangePicker } from "@/components/search/PriceRangePicker";
 import { RoomsPicker } from "@/components/search/RoomsPicker";
 import {
+  CITIES,
   COMPLEXES,
-  DISTRICTS,
+  DISTRICTS_BY_CITY,
   PRICE_MAX,
   PRICE_MIN,
 } from "@/lib/constants";
@@ -38,6 +39,7 @@ export function SearchBar({ className }: { className?: string }) {
   const t = useTranslations("home");
   const td = useTranslations("listing");
   const router = useRouter();
+  const [city, setCity] = useState<CityId | "">("");
   const [district, setDistrict] = useState<District | "">("");
   const [complex, setComplex] = useState("");
   const [rooms, setRooms] = useState<RoomCount[]>([]);
@@ -48,11 +50,20 @@ export function SearchBar({ className }: { className?: string }) {
   const [priceOpen, setPriceOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const cityCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of CITIES) map.set(c, 0);
+    for (const listing of SEED_LISTINGS) {
+      map.set(listing.city, (map.get(listing.city) ?? 0) + 1);
+    }
+    return map;
+  }, []);
+
   const districtCounts = useMemo(() => {
     const map = new Map<string, number>();
-    for (const d of DISTRICTS) map.set(d, 0);
     for (const listing of SEED_LISTINGS) {
-      map.set(listing.district, (map.get(listing.district) ?? 0) + 1);
+      const key = `${listing.city}:${listing.district}`;
+      map.set(key, (map.get(key) ?? 0) + 1);
     }
     return map;
   }, []);
@@ -69,18 +80,27 @@ export function SearchBar({ className }: { className?: string }) {
     () => [
       {
         value: "",
-        label: t("anyDistrict"),
-        group: t("districtsGroup"),
+        label: t("anyCity"),
+        group: t("citiesGroup"),
         icon: <Location size={20} color="currentColor" className="text-muted" />,
         count: SEED_LISTINGS.length,
       },
-      ...DISTRICTS.map((value) => ({
-        value: `district:${value}`,
-        label: td(`districts.${value}`),
-        group: t("districtsGroup"),
+      ...CITIES.map((value) => ({
+        value: `city:${value}`,
+        label: td(`cities.${value}`),
+        group: t("citiesGroup"),
         icon: <Location size={20} color="currentColor" className="text-muted" />,
-        count: districtCounts.get(value) ?? 0,
+        count: cityCounts.get(value) ?? 0,
       })),
+      ...CITIES.flatMap((cityId) =>
+        DISTRICTS_BY_CITY[cityId].map((value) => ({
+          value: `district:${cityId}:${value}`,
+          label: `${td(`cities.${cityId}`)} · ${td(`districts.${value}`)}`,
+          group: t("districtsGroup"),
+          icon: <Location size={20} color="currentColor" className="text-muted" />,
+          count: districtCounts.get(`${cityId}:${value}`) ?? 0,
+        }))
+      ),
       ...COMPLEXES.map((name) => ({
         value: `complex:${name}`,
         label: name,
@@ -89,20 +109,24 @@ export function SearchBar({ className }: { className?: string }) {
         count: complexCounts.get(name) ?? 0,
       })),
     ],
-    [complexCounts, districtCounts, t, td]
+    [cityCounts, complexCounts, districtCounts, t, td]
   );
 
   const whereValue = complex
     ? `complex:${complex}`
-    : district
-      ? `district:${district}`
-      : "";
+    : city && district
+      ? `district:${city}:${district}`
+      : city
+        ? `city:${city}`
+        : "";
 
   const whereLabel = complex
     ? complex
-    : district
-      ? td(`districts.${district}`)
-      : t("anyDistrict");
+    : city && district
+      ? `${td(`cities.${city}`)} · ${td(`districts.${district}`)}`
+      : city
+        ? td(`cities.${city}`)
+        : t("anyCity");
 
   const roomsLabel =
     rooms.length === 0
@@ -118,13 +142,21 @@ export function SearchBar({ className }: { className?: string }) {
 
   function onWhereSelect(value: string) {
     if (!value) {
+      setCity("");
+      setDistrict("");
+      setComplex("");
+    } else if (value.startsWith("city:")) {
+      setCity(value.replace("city:", "") as CityId);
       setDistrict("");
       setComplex("");
     } else if (value.startsWith("district:")) {
-      setDistrict(value.replace("district:", "") as District);
+      const parts = value.split(":");
+      setCity((parts[1] ?? "") as CityId);
+      setDistrict((parts[2] ?? "") as District);
       setComplex("");
     } else if (value.startsWith("complex:")) {
       setComplex(value.replace("complex:", ""));
+      setCity("");
       setDistrict("");
     }
     setWhereOpen(false);
@@ -132,6 +164,7 @@ export function SearchBar({ className }: { className?: string }) {
 
   function submit() {
     const params = new URLSearchParams();
+    if (city) params.set("city", city);
     if (district) params.set("district", district);
     if (complex) params.set("q", complex);
     if (rooms.length) params.set("rooms", rooms.join(","));

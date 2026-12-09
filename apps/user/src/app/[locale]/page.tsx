@@ -9,7 +9,7 @@ import { TelegramBand } from "@/components/home/TelegramBand";
 import { LandlordBanner } from "@/components/home/LandlordBanner";
 import { RecentlyViewed } from "@/components/home/RecentlyViewed";
 import { ListingGrid } from "@/components/listings/ListingGrid";
-import { getFreshListings, getPopularDistricts } from "@/lib/data-access";
+import { getFreshListings, getPopularCities } from "@/lib/data-access";
 
 type HomePageProps = {
   params: Promise<{ locale: string }>;
@@ -21,9 +21,9 @@ export default async function HomePage({ params }: HomePageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
-  const [fresh, districts] = await Promise.all([
+  const [fresh, cities] = await Promise.all([
     getFreshListings(8),
-    getPopularDistricts(),
+    getPopularCities(),
   ]);
 
   return (
@@ -47,7 +47,7 @@ export default async function HomePage({ params }: HomePageProps) {
           <ListingGrid listings={fresh} railOnMobile />
         </div>
       </section>
-      <PopularDistricts districts={districts} />
+      <PopularDistricts cities={cities} />
       <RecentlyViewed />
       <WhyJayla />
       <TelegramBand />

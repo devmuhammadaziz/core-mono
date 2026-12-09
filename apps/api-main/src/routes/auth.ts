@@ -33,6 +33,7 @@ export const authRoutes = new Elysia({ prefix: "/api/auth" }).post(
       passwordHash: body.password,
       role: body.role ?? "user",
       telegramId: body.telegramId,
+      source: "web",
     });
 
     set.status = 201;
@@ -53,7 +54,7 @@ export const authRoutes = new Elysia({ prefix: "/api/auth" }).post(
       name: t.String({ minLength: 1 }),
       password: t.String({ minLength: 6 }),
       role: t.Optional(t.Union([t.Literal("user"), t.Literal("admin")])),
-      telegramId: t.Optional(t.String()),
+      telegramId: t.Optional(t.Number()),
     }),
   }
 );

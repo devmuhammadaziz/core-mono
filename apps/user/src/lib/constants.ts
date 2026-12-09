@@ -1,4 +1,10 @@
-import type { District, PricingPlan, RoomCount } from "@core/shared-types";
+import type { CityId, District, PricingPlan, RoomCount } from "@core/shared-types";
+import {
+  CITIES,
+  DEFAULT_CITY,
+  DISTRICTS_BY_CITY,
+  districtsForCity,
+} from "@core/shared-types";
 
 export const LOCALES = ["ru", "kk", "en"] as const;
 export type AppLocale = (typeof LOCALES)[number];
@@ -8,14 +14,10 @@ export const SITE_NAME = "Jayla";
 export const SITE_URL = "https://jayla.kz";
 export const TELEGRAM_BOT_URL = "https://t.me/jayla_kz_bot";
 
-export const DISTRICTS: District[] = [
-  "esil",
-  "almaty",
-  "saryarka",
-  "baikonur",
-  "nura",
-  "koshi",
-];
+export { CITIES, DEFAULT_CITY, DISTRICTS_BY_CITY, districtsForCity };
+export type { CityId };
+
+export const DISTRICTS: District[] = [...DISTRICTS_BY_CITY.astana];
 
 export const ROOM_OPTIONS: RoomCount[] = [0, 1, 2, 3, 4];
 
@@ -93,9 +95,28 @@ export const DEMO_PASSWORD = "Demo12345";
 
 export const KASPI_CARD_MOCK = "4400 43XX XXXX 1234";
 
-export const DISTRICT_CENTERS: Record<
-  Exclude<District, "koshi"> | "koshi",
-  { lat: number; lng: number; rate: number }
+export const CITY_CENTERS: Record<CityId, { lat: number; lng: number }> = {
+  astana: { lat: 51.16, lng: 71.45 },
+  almaty: { lat: 43.24, lng: 76.95 },
+  shymkent: { lat: 42.34, lng: 69.59 },
+  karaganda: { lat: 49.8, lng: 73.1 },
+  aktobe: { lat: 50.28, lng: 57.21 },
+  taraz: { lat: 42.9, lng: 71.37 },
+  pavlodar: { lat: 52.28, lng: 76.97 },
+  oskemen: { lat: 49.95, lng: 82.61 },
+  semey: { lat: 50.41, lng: 80.25 },
+  atyrau: { lat: 47.12, lng: 51.88 },
+  kostanay: { lat: 53.21, lng: 63.62 },
+  kyzylorda: { lat: 44.85, lng: 65.51 },
+  petropavl: { lat: 54.87, lng: 69.15 },
+  aktau: { lat: 43.65, lng: 51.2 },
+  turkistan: { lat: 43.3, lng: 68.25 },
+  oral: { lat: 51.23, lng: 51.37 },
+};
+
+/** Astana district map pins (legacy mock geo). */
+export const DISTRICT_CENTERS: Partial<
+  Record<District, { lat: number; lng: number; rate: number }>
 > = {
   esil: { lat: 51.128, lng: 71.43, rate: 5200 },
   almaty: { lat: 51.152, lng: 71.46, rate: 4100 },

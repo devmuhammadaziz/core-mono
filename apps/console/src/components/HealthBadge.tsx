@@ -10,14 +10,12 @@ type BadgeState =
 
 export function HealthBadge() {
   const [state, setState] = useState<BadgeState>({ kind: "loading" });
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
       try {
-        const res = await fetch(`${apiUrl}/health`, { cache: "no-store" });
+        const res = await fetch("/api/health", { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as HealthResponse;
         if (!cancelled) setState({ kind: "ok", data });
@@ -37,7 +35,7 @@ export function HealthBadge() {
       cancelled = true;
       clearInterval(id);
     };
-  }, [apiUrl]);
+  }, []);
 
   if (state.kind === "loading") {
     return <span className="badge badge-muted">Checking API…</span>;

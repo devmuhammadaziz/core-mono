@@ -12,13 +12,105 @@ export type ListingStatus =
   | "EXPIRED"
   | "PAUSED";
 
+/** Major Kazakhstan cities. `almaty` = city Almaty (not Astana’s Almaty district). */
+export type CityId =
+  | "astana"
+  | "almaty"
+  | "shymkent"
+  | "karaganda"
+  | "aktobe"
+  | "taraz"
+  | "pavlodar"
+  | "oskemen"
+  | "semey"
+  | "atyrau"
+  | "kostanay"
+  | "kyzylorda"
+  | "petropavl"
+  | "aktau"
+  | "turkistan"
+  | "oral";
+
+export const CITIES: readonly CityId[] = [
+  "astana",
+  "almaty",
+  "shymkent",
+  "karaganda",
+  "aktobe",
+  "taraz",
+  "pavlodar",
+  "oskemen",
+  "semey",
+  "atyrau",
+  "kostanay",
+  "kyzylorda",
+  "petropavl",
+  "aktau",
+  "turkistan",
+  "oral",
+] as const;
+
+export const DEFAULT_CITY: CityId = "astana";
+
+/**
+ * District / rayon ids. Scoped by `city` on listings — Astana’s `almaty` district
+ * is fine alongside city id `almaty`.
+ */
 export type District =
   | "esil"
   | "almaty"
   | "saryarka"
   | "baikonur"
   | "nura"
-  | "koshi";
+  | "koshi"
+  | "almaly"
+  | "bostandyk"
+  | "medeu"
+  | "auezov"
+  | "turksib"
+  | "zhetysu"
+  | "nauryzbai"
+  | "alatau"
+  | "abai"
+  | "al_farabi"
+  | "enbekshi"
+  | "karatau"
+  | "kazybek_bi"
+  | "oktyabr"
+  | "alihan"
+  | "center"
+  | "north"
+  | "south"
+  | "east"
+  | "west"
+  | "other";
+
+export const DISTRICTS_BY_CITY: Record<CityId, readonly District[]> = {
+  astana: ["esil", "almaty", "saryarka", "baikonur", "nura", "koshi"],
+  almaty: ["almaly", "bostandyk", "medeu", "auezov", "turksib", "zhetysu", "nauryzbai", "alatau"],
+  shymkent: ["abai", "al_farabi", "enbekshi", "karatau"],
+  karaganda: ["kazybek_bi", "oktyabr", "alihan"],
+  aktobe: ["center", "north", "south", "other"],
+  taraz: ["center", "north", "south", "other"],
+  pavlodar: ["center", "north", "south", "other"],
+  oskemen: ["center", "north", "south", "other"],
+  semey: ["center", "north", "south", "other"],
+  atyrau: ["center", "north", "south", "other"],
+  kostanay: ["center", "north", "south", "other"],
+  kyzylorda: ["center", "north", "south", "other"],
+  petropavl: ["center", "north", "south", "other"],
+  aktau: ["center", "north", "south", "other"],
+  turkistan: ["center", "north", "south", "other"],
+  oral: ["center", "north", "south", "other"],
+};
+
+export function isValidCityDistrict(city: CityId, district: District): boolean {
+  return (DISTRICTS_BY_CITY[city] as readonly string[]).includes(district);
+}
+
+export function districtsForCity(city: CityId): readonly District[] {
+  return DISTRICTS_BY_CITY[city];
+}
 
 export type RoomCount = 0 | 1 | 2 | 3 | 4;
 
@@ -123,6 +215,7 @@ export interface Listing {
   description: string;
   price: number;
   deposit: number;
+  city: CityId;
   district: District;
   complex: string;
   address: string;
@@ -165,6 +258,7 @@ export interface ListingCardDTO {
   id: string;
   title: string;
   price: number;
+  city: CityId;
   district: District;
   address: string;
   complex: string;
@@ -183,7 +277,14 @@ export interface ListingCardDTO {
 }
 
 export interface DistrictStat {
+  city: CityId;
   district: District;
+  listingCount: number;
+  photo: string;
+}
+
+export interface CityStat {
+  city: CityId;
   listingCount: number;
   photo: string;
 }
@@ -202,6 +303,7 @@ export type ListingSort =
 
 export interface ListingSearchParams {
   q?: string;
+  city?: CityId | CityId[];
   district?: District | District[];
   rooms?: RoomCount | RoomCount[];
   priceMin?: number;
@@ -256,6 +358,7 @@ export interface PricingPlan {
 }
 
 export interface CreateListingDraft {
+  city: CityId;
   district: District;
   address: string;
   complex: string;
@@ -286,4 +389,173 @@ export interface CreateListingDraft {
   planId: PricingPlan["id"];
   orderCode: string;
   receiptName?: string;
+}
+
+// --- Telegram bot marketplace ---
+
+export type DealType = "rent" | "sale";
+
+export type BotPropertyType =
+  | "apartment"
+  | "house"
+  | "room"
+  | "commercial"
+  | "land";
+
+export type BotOwnerType = "owner" | "agent" | "developer";
+
+export type BotLanguage = "ru" | "kk";
+
+export type BotListingStatus =
+  | "PENDING_REVIEW"
+  | "PUBLISHING"
+  | "ACTIVE"
+  | "REJECTED"
+  | "WITHDRAWN"
+  | "EXPIRED";
+
+/** Bot uses the same district ids as the web app. */
+export type BotDistrict = District;
+
+export type BotCity = CityId;
+
+export type BuildingTypeBot = "monolith" | "brick" | "panel" | "other";
+
+export type ConditionBot =
+  | "euro"
+  | "good"
+  | "cosmetic"
+  | "needs_repair"
+  | "rough";
+
+export type FurnishedBot = "full" | "partial" | "none";
+
+export type CommercialSubtype =
+  | "office"
+  | "retail"
+  | "warehouse"
+  | "cafe"
+  | "flexible"
+  | "other";
+
+export type LandPurpose =
+  | "izhs"
+  | "dacha"
+  | "commercial"
+  | "agri"
+  | "other";
+
+export type HeatingType =
+  | "central"
+  | "gas"
+  | "electric"
+  | "stove"
+  | "none";
+
+export type WallMaterial =
+  | "brick"
+  | "block"
+  | "wood"
+  | "frame"
+  | "monolith"
+  | "other";
+
+export type Audience = "any" | "women" | "men" | "family";
+
+export type Bargain = "possible" | "fixed";
+
+export type DocumentsStatus = "ready" | "in_progress";
+
+export type LandAct = "ready" | "in_progress";
+
+export type PetsPolicy = "yes" | "no" | "negotiable";
+
+export type MinTerm = "1" | "3" | "6" | "12" | "any";
+
+export interface TelegramUserDTO {
+  id: string;
+  telegramId: number;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  phoneVerified: boolean;
+  language: BotLanguage;
+  source: "telegram" | "web";
+  role: UserRole;
+  isBlocked: boolean;
+  listingsCount: number;
+  lastSeenAt?: string;
+  registeredAt?: string;
+  createdAt: string;
+}
+
+export interface BotPhoto {
+  tgFileId: string;
+  tgFileUniqueId: string;
+  width?: number;
+  height?: number;
+  url?: string;
+}
+
+export interface ListingDraft {
+  dealType: DealType;
+  propertyType: BotPropertyType;
+  ownerType: BotOwnerType;
+  city: BotCity;
+  district: BotDistrict;
+  address: string;
+  complex?: string;
+  photos: BotPhoto[];
+  details: Record<string, unknown>;
+  price: number;
+  deposit?: number;
+  description?: string;
+  contactPhone: string;
+  whatsapp: boolean;
+  showUsername?: boolean;
+  telegramUsername?: string;
+}
+
+export interface TelegramListingDTO {
+  id: string;
+  code: string;
+  dealType: DealType;
+  propertyType: BotPropertyType;
+  ownerType: BotOwnerType;
+  city: BotCity;
+  district: BotDistrict;
+  address: string;
+  complex?: string;
+  details: Record<string, unknown>;
+  price: number;
+  deposit?: number;
+  description?: string;
+  photos: BotPhoto[];
+  contactPhone: string;
+  whatsapp: boolean;
+  telegramUsername?: string;
+  authorId: string;
+  authorTelegramId: number;
+  source: "telegram";
+  status: BotListingStatus;
+  rejectReason?: string;
+  channelMessageIds?: number[];
+  moderatedBy?: string;
+  moderatedAt?: string;
+  publishedAt?: string;
+  expiresAt?: string;
+  contentHash?: string;
+  createdAt: string;
+}
+
+export interface AdminUserStats {
+  total: number;
+  today: number;
+  withPhone: number;
+}
+
+export interface AdminUsersPage {
+  data: TelegramUserDTO[];
+  nextCursor?: string;
 }

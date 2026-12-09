@@ -3,7 +3,7 @@ description: Core project rules, always apply
 alwaysApply: true
 ---
 
-# Project: Jayla (jayla.kz), Astana rental listing marketplace
+# Project: Jayla (jayla.kz), Kazakhstan rental listing marketplace
 
 ## Monorepo
 - Turborepo + pnpm. Apps: apps/api-main (Bun + ElysiaJS + MongoDB, :8000), apps/user (Next.js App Router, :3000), apps/console (Next.js, :4000), apps/telegram-bot (Python 3.11 + aiogram v3).

@@ -1,13 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0f1412;
-  --panel: #171d1a;
-  --ink: #eef3f0;
-  --muted: #93a39a;
-  --accent: #3dbe7a;
-  --line: #2a3430;
-  --warn: #e8b84a;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #eff4ff;
+  --ink: #0b1220;
+  --canvas: #f6f8fb;
+  --surface: #ffffff;
+  --border: #e4e9f2;
+  --muted: #64708a;
+  --gold: #f5b301;
+  --success: #12b76a;
+  --danger: #f04438;
+  --shadow-float: 0 8px 30px rgba(11, 18, 32, 0.1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
@@ -19,19 +25,60 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background:
-    radial-gradient(ellipse 70% 45% at 0% 0%, #1b2a22 0%, transparent 55%),
-    var(--bg);
+  background: var(--canvas);
   color: var(--ink);
-  font-family:
-    "Segoe UI",
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 a {
   color: inherit;
   text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--primary);
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-muted {
+  background: var(--canvas);
+  color: var(--muted);
+}
+
+.badge-ok {
+  background: color-mix(in srgb, var(--success) 12%, white);
+  color: var(--success);
+}
+
+.badge-warn {
+  background: color-mix(in srgb, var(--gold) 18%, white);
+  color: #8a6a00;
+}
+
+.badge-bad {
+  background: color-mix(in srgb, var(--danger) 10%, white);
+  color: var(--danger);
 }

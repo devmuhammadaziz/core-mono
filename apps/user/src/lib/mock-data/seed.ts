@@ -156,7 +156,11 @@ function generateListings(): Listing[] {
       const kitchenArea = Math.max(6, Math.round(area * (0.12 + rng() * 0.08)));
       const floorsTotal = randInt(rng, 9, 25);
       const floor = randInt(rng, 2, floorsTotal - 1);
-      const center = DISTRICT_CENTERS[district];
+      const center = DISTRICT_CENTERS[district] ?? {
+        lat: 51.16,
+        lng: 71.45,
+        rate: 4000,
+      };
       const rate = center.rate * (0.9 + rng() * 0.25);
       const price = Math.min(700_000, Math.max(130_000, roundTo(area * rate, 5_000)));
       const complex = pick(rng, COMPLEXES);
@@ -182,6 +186,7 @@ function generateListings(): Listing[] {
         description: buildDescription(rng),
         price,
         deposit: price,
+        city: "astana",
         district,
         complex,
         address: `${street} ${house}`,
@@ -244,6 +249,7 @@ export function toCard(listing: Listing): ListingCardDTO {
     id: listing.id,
     title: listing.title,
     price: listing.price,
+    city: listing.city,
     district: listing.district,
     address: listing.address,
     complex: listing.complex,

@@ -49,6 +49,9 @@ export function formatPhone(phone: string): string {
   if (digits.length === 11 && digits.startsWith("7")) {
     return `+7${NBSP}${digits.slice(1, 4)}${NBSP}${digits.slice(4, 7)}${NBSP}${digits.slice(7, 9)}${NBSP}${digits.slice(9)}`;
   }
+  if (digits.length >= 8 && digits.length <= 15) {
+    return `+${digits}`;
+  }
   return phone;
 }
 
