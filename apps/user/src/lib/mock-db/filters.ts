@@ -1,4 +1,5 @@
 import type { Listing, ListingSearchParams, RoomCount } from "@core/shared-types";
+import { SHOW_VERIFIED_BADGE } from "../constants";
 import { toCard } from "../mock-data";
 
 function asArray<T>(value: T | T[] | undefined): T[] {
@@ -70,7 +71,7 @@ export function filterListings(
   if (buildingTypes.length) {
     items = items.filter((item) => buildingTypes.includes(item.buildingType));
   }
-  if (params.verified) {
+  if (SHOW_VERIFIED_BADGE && params.verified) {
     items = items.filter((item) => item.verified);
   }
   if (params.isNew) {

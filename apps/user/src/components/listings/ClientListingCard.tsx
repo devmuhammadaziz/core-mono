@@ -7,7 +7,7 @@ import type { ListingCardDTO } from "@core/shared-types";
 import { Link } from "@/i18n/routing";
 import { Badge } from "@/components/ui/Badge";
 import { FavoriteButton } from "./FavoriteButton";
-import { BLUR_DATA_URL } from "@/lib/constants";
+import { BLUR_DATA_URL, SHOW_VERIFIED_BADGE } from "@/lib/constants";
 import { formatArea, formatFloor, formatPrice, formatRoomsLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -43,7 +43,9 @@ export function ClientListingCard({ listing, priority, className }: Props) {
             blurDataURL={BLUR_DATA_URL}
           />
           <div className="absolute left-3 top-3">
-            {listing.verified ? <Badge verified>{t("verified")}</Badge> : null}
+            {SHOW_VERIFIED_BADGE && listing.verified ? (
+              <Badge verified>{t("verified")}</Badge>
+            ) : null}
           </div>
           <div className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-ink/70 px-2.5 py-1 text-xs font-semibold text-white">
             <Gallery size={16} color="currentColor" variant="Bold" aria-hidden />

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Jayla — rentals in Kazakhstan",
-    "description": "Find a home across Kazakhstan. Verified listings and direct owner contact."
+    "description": "Find a home across Kazakhstan. Clear listings and direct owner contact."
   },
   "nav": {
     "main": "Main navigation",
@@ -46,7 +46,7 @@
     "rights": "All rights reserved."
   },
   "home": {
-    "eyebrow": "Kazakhstan · 2 400+ verified listings",
+    "eyebrow": "Kazakhstan · 2 400+ listings",
     "headline": "Find your home in Kazakhstan",
     "subtitle": "Clean listings, clear prices, and direct contact with owners.",
     "where": "Where",
@@ -105,7 +105,9 @@
       "contactTitle": "Direct contact",
       "contactBody": "Write owners by phone or Telegram after sign-in.",
       "alertsTitle": "Instant Telegram alerts",
-      "alertsBody": "Get new apartments in your district immediately."
+      "alertsBody": "Get new apartments in your district immediately.",
+      "clearTitle": "Clear listings",
+      "clearBody": "Photos, price and details upfront — no clutter."
     },
     "telegram": {
       "title": "Get alerts in Telegram",

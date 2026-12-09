@@ -1,11 +1,14 @@
-import { Call, Notification, ShieldTick } from "iconsax-react";
+import { Call, Notification, TickCircle } from "iconsax-react";
 import { getTranslations } from "next-intl/server";
+import { SHOW_VERIFIED_BADGE } from "@/lib/constants";
 
 export async function WhyJayla() {
   const t = await getTranslations("home.why");
 
   const items = [
-    { icon: ShieldTick, title: t("verifiedTitle"), body: t("verifiedBody") },
+    SHOW_VERIFIED_BADGE
+      ? { icon: TickCircle, title: t("verifiedTitle"), body: t("verifiedBody") }
+      : { icon: TickCircle, title: t("clearTitle"), body: t("clearBody") },
     { icon: Call, title: t("contactTitle"), body: t("contactBody") },
     { icon: Notification, title: t("alertsTitle"), body: t("alertsBody") },
   ] as const;

@@ -14,6 +14,9 @@ export const SITE_NAME = "Jayla";
 export const SITE_URL = "https://jayla.kz";
 export const TELEGRAM_BOT_URL = "https://t.me/jayla_kz_bot";
 
+/** Frozen for now — set true later to show «Проверено» badge + verified filter. */
+export const SHOW_VERIFIED_BADGE = false;
+
 export { CITIES, DEFAULT_CITY, DISTRICTS_BY_CITY, districtsForCity };
 export type { CityId };
 

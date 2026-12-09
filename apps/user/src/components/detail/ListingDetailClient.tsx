@@ -38,7 +38,7 @@ import {
 } from "@/lib/mock-db";
 import { useMockStore } from "@/lib/mock-db/store";
 import { useMounted } from "@/hooks/useMounted";
-import { BLUR_DATA_URL, TELEGRAM_BOT_URL } from "@/lib/constants";
+import { BLUR_DATA_URL, SHOW_VERIFIED_BADGE, TELEGRAM_BOT_URL } from "@/lib/constants";
 import {
   formatArea,
   formatFloor,
@@ -234,7 +234,9 @@ export function ListingDetailClient({ listing, similar }: Props) {
         <div className="space-y-8">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              {listing.verified ? <Badge verified>{tl("verified")}</Badge> : null}
+              {SHOW_VERIFIED_BADGE && listing.verified ? (
+                <Badge verified>{tl("verified")}</Badge>
+              ) : null}
               {listing.isNew ? <Badge variant="new">{tl("newToday")}</Badge> : null}
             </div>
             <h1 className="text-balance text-[22px] font-bold leading-7 tracking-[-0.02em] text-ink md:text-[28px] md:leading-[34px]">
@@ -405,8 +407,10 @@ export function ListingDetailClient({ listing, similar }: Props) {
               <div>
                 <p className="font-semibold text-ink">{listing.owner.name}</p>
                 <p className="text-xs text-muted">
-                  {listing.owner.verified ? t("verifiedOwner") : t("owner")} ·{" "}
-                  {listing.owner.responseTime}
+                  {SHOW_VERIFIED_BADGE && listing.owner.verified
+                    ? t("verifiedOwner")
+                    : t("owner")}{" "}
+                  · {listing.owner.responseTime}
                 </p>
               </div>
             </div>

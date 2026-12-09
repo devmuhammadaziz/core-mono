@@ -48,7 +48,13 @@ import { PriceRangePicker } from "@/components/search/PriceRangePicker";
 import { RoomsPicker } from "@/components/search/RoomsPicker";
 import { SaveSearchSheet } from "@/components/search/SaveSearchSheet";
 import { getListings } from "@/lib/mock-db";
-import { CITIES, DISTRICTS_BY_CITY, PRICE_MAX, PRICE_MIN } from "@/lib/constants";
+import {
+  CITIES,
+  DISTRICTS_BY_CITY,
+  PRICE_MAX,
+  PRICE_MIN,
+  SHOW_VERIFIED_BADGE,
+} from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { useMounted } from "@/hooks/useMounted";
@@ -213,7 +219,7 @@ export function SearchResultsClient({
     if (filters.pets) chips.push({ key: "pets", label: t("pets"), clear: () => ({ ...filters, pets: undefined }) });
     if (filters.furnished)
       chips.push({ key: "furnished", label: t("furnished"), clear: () => ({ ...filters, furnished: undefined }) });
-    if (filters.verified)
+    if (SHOW_VERIFIED_BADGE && filters.verified)
       chips.push({ key: "verified", label: t("verified"), clear: () => ({ ...filters, verified: undefined }) });
     if (filters.isNew)
       chips.push({ key: "isNew", label: t("newOnly"), clear: () => ({ ...filters, isNew: undefined }) });
@@ -560,13 +566,15 @@ export function SearchResultsClient({
           </div>
 
           <div className="hidden shrink-0 items-center gap-3 md:flex">
-            <Switch
-              label={t("verified")}
-              checked={Boolean(filters.verified)}
-              onCheckedChange={(checked) =>
-                navigate({ ...filters, verified: checked || undefined })
-              }
-            />
+            {SHOW_VERIFIED_BADGE ? (
+              <Switch
+                label={t("verified")}
+                checked={Boolean(filters.verified)}
+                onCheckedChange={(checked) =>
+                  navigate({ ...filters, verified: checked || undefined })
+                }
+              />
+            ) : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
