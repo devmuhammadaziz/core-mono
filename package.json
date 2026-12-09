@@ -1,0 +1,27 @@
+{
+  "name": "core-mono",
+  "private": true,
+  "packageManager": "pnpm@10.13.1",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "lint": "turbo run lint",
+    "dev:api": "pnpm --filter @core/api-main dev",
+    "dev:user": "pnpm --filter @core/user dev",
+    "dev:console": "pnpm --filter @core/console dev",
+    "build:api": "pnpm --filter @core/api-main build",
+    "build:user": "pnpm --filter @core/user build",
+    "build:console": "pnpm --filter @core/console build",
+    "start:api": "pnpm --filter @core/api-main start",
+    "start:user": "pnpm --filter @core/user start",
+    "start:console": "pnpm --filter @core/console start"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

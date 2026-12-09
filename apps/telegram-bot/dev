@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""Local development entrypoint: `python3 dev` or `./dev`."""
+
+from bot.main import main
+
+if __name__ == "__main__":
+    main()
