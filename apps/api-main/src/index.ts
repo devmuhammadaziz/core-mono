@@ -1,6 +1,7 @@
 import { Elysia } from "elysia";
 import { cors } from "@elysiajs/cors";
 import { swagger } from "@elysiajs/swagger";
+import { env } from "./config/env";
 import { connectDb } from "./config/db";
 import { healthRoutes } from "./routes/health";
 import { authRoutes } from "./routes/auth";
@@ -8,48 +9,80 @@ import { postsRoutes } from "./routes/posts";
 import { usersRoutes } from "./routes/users";
 import { adminRoutes } from "./routes/admin";
 import { adminUsersRoutes } from "./modules/admin/admin.users.routes";
+import { adminAuthRoutes } from "./modules/admin-auth/admin-auth.routes";
+import { seedDefaultAdmin } from "./modules/admin-auth/admin-auth.service";
+import { adminAuditRoutes } from "./modules/admin-audit/admin-audit.routes";
+import { adminDashboardRoutes } from "./modules/admin-data/dashboard.routes";
+import { adminListingsRoutes } from "./modules/admin-data/admin-listings.routes";
+import { adminSearchRoutes } from "./modules/admin-data/admin-search.routes";
+import { adminMetricsRoutes } from "./modules/admin-metrics/admin-metrics.routes";
+import { adminBroadcastRoutes } from "./modules/broadcasts/broadcasts.routes";
+import { adminMediaRoutes } from "./modules/media/media.routes";
+import { adminSettingsRoutes, publicConfigRoutes } from "./modules/settings/settings.routes";
+import { metricsPlugin } from "./plugins/metrics";
 import { botRoutes } from "./modules/bot";
+import { healthAdminRoutes } from "./modules/health/health.routes";
+import { startHealthPoller } from "./modules/health/health.poller";
+import { telemetryRoutes } from "./modules/telemetry/telemetry.routes";
+import { adminAnalyticsRoutes } from "./modules/admin-analytics/analytics.routes";
 
-const PORT = Number(process.env.PORT ?? 8000);
-const MONGODB_URI =
-  process.env.MONGODB_URI ?? "mongodb://localhost:27017/steppe_db";
-const CORS_ORIGINS = (
-  process.env.CORS_ORIGINS ?? "http://localhost:3000,http://localhost:4000"
-)
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+function redactMongoUri(uri: string): string {
+  return uri.replace(/\/\/[^@/]+@/, "//***@");
+}
 
-await connectDb(MONGODB_URI);
-console.log(`[api-main] MongoDB connected (${MONGODB_URI})`);
+await connectDb(env.MONGODB_URI);
+console.log(`[api-main] MongoDB connected (${redactMongoUri(env.MONGODB_URI)})`);
+await seedDefaultAdmin();
 
-const app = new Elysia()
-  .use(
-    cors({
-      origin: CORS_ORIGINS,
-      credentials: true,
-    })
-  )
-  .use(
+const app = new Elysia({ normalize: false }).use(telemetryRoutes).use(
+  cors({
+    origin: [...env.corsOrigins],
+    credentials: true,
+    allowedHeaders: ["content-type", "authorization", "x-service-token", "x-requested-with"],
+  }),
+);
+
+if (env.NODE_ENV === "development") {
+  app.use(
     swagger({
       documentation: {
         info: {
-          title: "Steppe API",
+          title: "Jayla API",
           version: "0.1.0",
-          description: "Kazakhstan rental / listing platform API",
+          description: "Jayla rental marketplace API",
         },
       },
-    })
-  )
+    }),
+  );
+}
+
+app
+  .use(metricsPlugin)
   .use(healthRoutes)
   .use(authRoutes)
   .use(postsRoutes)
   .use(usersRoutes)
   .use(adminRoutes)
   .use(botRoutes)
+  .use(adminAuthRoutes)
   .use(adminUsersRoutes)
-  .listen(PORT);
+  .use(adminSettingsRoutes)
+  .use(adminBroadcastRoutes)
+  .use(adminDashboardRoutes)
+  .use(adminListingsRoutes)
+  .use(adminSearchRoutes)
+  .use(adminMediaRoutes)
+  .use(publicConfigRoutes)
+  .use(adminMetricsRoutes)
+  .use(adminAnalyticsRoutes)
+  .use(adminAuditRoutes)
+  .use(healthAdminRoutes)
+  .listen(env.PORT);
 
 console.log(`[api-main] listening on http://localhost:${app.server?.port}`);
+
+setTimeout(() => {
+  startHealthPoller();
+}, 0);
 
 export type App = typeof app;

@@ -601,5 +601,11 @@
     "errorTitle": "Something went wrong",
     "errorBody": "Try refreshing the page.",
     "retry": "Retry"
+  },
+  "banner": {
+    "dismiss": "Dismiss announcement",
+    "info": "Information",
+    "warning": "Warning",
+    "critical": "Important"
   }
 }

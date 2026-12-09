@@ -29,6 +29,7 @@ const userSchema = new Schema(
     },
     isBlocked: { type: Boolean, default: false },
     listingsCount: { type: Number, default: 0, min: 0 },
+    isDemo: { type: Boolean, default: false },
     lastSeenAt: { type: Date },
     registeredAt: { type: Date },
     createdAt: { type: Date, default: Date.now },

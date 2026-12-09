@@ -2,23 +2,16 @@ import { createHash, randomBytes } from "node:crypto";
 import type { CityId, District, ListingDraft } from "@core/shared-types";
 import { isValidCityDistrict } from "@core/shared-types";
 import { ApiError } from "../../lib/api-error";
+import { writeAuditLog } from "../../lib/audit";
 import { normalizeKzPhone } from "../../lib/phone";
-import { AuditLogModel } from "../../models/AuditLog";
 import { BotListingModel, type BotListingDocument } from "../../models/BotListing";
 import { UserModel } from "../../models/User";
+import { getAppSettings } from "../settings/settings.service";
+import { listingLimitBlock, postingBlockReason } from "../settings/settings.rules";
 import { toTelegramListingDTO } from "./bot.mappers";
 import { requireTelegramAuthor } from "./bot.users.service";
 
 const LISTING_TTL_DAYS = 30;
-
-function envInt(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (!raw) {
-    return fallback;
-  }
-  const parsed = Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
 
 function startOfUtcDay(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -42,13 +35,16 @@ function buildContentHash(draft: ListingDraft): string {
 async function writeAudit(
   adminTelegramId: string,
   action: string,
-  listingId: BotListingDocument["_id"]
+  listingId: BotListingDocument["_id"],
 ): Promise<void> {
-  await AuditLogModel.create({
-    adminTelegramId,
+  await writeAuditLog({
+    actorId: adminTelegramId,
+    actorName: `telegram:${adminTelegramId}`,
     action,
+    targetType: "listing",
+    targetId: String(listingId),
+    adminTelegramId,
     listingId,
-    at: new Date(),
   });
 }
 
@@ -65,6 +61,15 @@ async function uniqueListingCode(): Promise<string> {
 
 export async function createBotListing(telegramId: number, draft: ListingDraft) {
   const user = await requireTelegramAuthor(telegramId);
+  const settings = await getAppSettings();
+  const blocked = postingBlockReason({
+    maintenanceMode: settings.maintenanceMode,
+    maintenanceMessage: settings.maintenanceMessage,
+    listingsOpen: settings.listingsOpen,
+  });
+  if (blocked) {
+    throw new ApiError(blocked.status, blocked.code, blocked.message);
+  }
 
   const phone = normalizeKzPhone(draft.contactPhone);
   if (!phone) {
@@ -77,26 +82,26 @@ export async function createBotListing(telegramId: number, draft: ListingDraft) 
     throw new ApiError(422, "INVALID_DISTRICT", "District does not belong to the selected city");
   }
 
-  const dailyLimit = envInt("DAILY_POST_LIMIT", 5);
-  const maxPending = envInt("MAX_PENDING_PER_USER", 3);
+  const dailyLimit = settings.dailyPostLimit;
+  const maxPending = settings.maxPendingPerUser;
   const dayStart = startOfUtcDay(new Date());
 
   const [postsToday, pendingCount] = await Promise.all([
     BotListingModel.countDocuments({
       authorTelegramId: telegramId,
+      deletedAt: null,
       createdAt: { $gte: dayStart },
     }),
     BotListingModel.countDocuments({
       authorTelegramId: telegramId,
+      deletedAt: null,
       status: { $in: ["PENDING_REVIEW", "PUBLISHING"] },
     }),
   ]);
 
-  if (postsToday >= dailyLimit) {
-    throw new ApiError(429, "DAILY_LIMIT", "Daily listing limit reached");
-  }
-  if (pendingCount >= maxPending) {
-    throw new ApiError(409, "TOO_MANY_PENDING", "Too many listings pending review");
+  const limited = listingLimitBlock(postsToday, pendingCount, dailyLimit, maxPending);
+  if (limited) {
+    throw new ApiError(limited.status, limited.code, limited.message);
   }
 
   const normalizedDraft: ListingDraft = { ...draft, city, district, contactPhone: phone };
@@ -105,6 +110,7 @@ export async function createBotListing(telegramId: number, draft: ListingDraft) 
 
   const duplicate = await BotListingModel.findOne({
     contentHash,
+    deletedAt: null,
     createdAt: { $gte: sevenDaysAgo },
     status: { $nin: ["WITHDRAWN", "REJECTED"] },
   }).lean();

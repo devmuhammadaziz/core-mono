@@ -9,6 +9,7 @@ import { toggleFavorite } from "@/lib/mock-db";
 import { useMockStore } from "@/lib/mock-db/store";
 import { useMounted } from "@/hooks/useMounted";
 import { cn } from "@/lib/cn";
+import { trackEvent } from "@/lib/telemetry";
 
 type FavoriteButtonProps = {
   listingId: string;
@@ -27,6 +28,7 @@ export function FavoriteButton({ listingId, className }: FavoriteButtonProps) {
 
   async function completeToggle() {
     const next = await toggleFavorite(listingId);
+    if (next) trackEvent("favorite_add", { listingId });
     toast.success(next ? t("added") : t("removed"));
   }
 

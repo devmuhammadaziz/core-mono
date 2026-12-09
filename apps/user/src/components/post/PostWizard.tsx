@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -27,6 +27,7 @@ import {
 } from "@/lib/constants";
 import { formatArea, formatPrice } from "@/lib/format";
 import { compressImage } from "@/lib/compress-image";
+import { trackEvent } from "@/lib/telemetry";
 
 const STEPS = 5;
 
@@ -65,6 +66,11 @@ export function PostWizard({ editId }: { editId?: string }) {
   });
 
   const progress = (step / STEPS) * 100;
+
+  useEffect(() => {
+    if (editId) return;
+    trackEvent("post_start");
+  }, [editId]);
 
   const cityOptions = useMemo(
     () => CITIES.map((c) => ({ value: c, label: td(`cities.${c}`) })),

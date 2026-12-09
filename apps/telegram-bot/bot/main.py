@@ -18,8 +18,14 @@ from bot.middlewares import (
     ThrottleMiddleware,
     UserContextMiddleware,
 )
+from bot.middlewares.gate import RuntimeGateMiddleware
 from bot.routers import get_root_router
+from bot.routers.jobs import jobs_loop
 from bot.routers.start import setup_bot_commands
+from bot.services.events import events_loop
+from bot.services.heartbeat import heartbeat_loop
+from bot.services.metrics import metrics
+from bot.services.runtime import init_runtime
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +59,8 @@ async def run() -> None:
     )
     storage = _build_storage()
     dp = Dispatcher(storage=storage)
+    metrics.fsm_storage = "redis" if storage.__class__.__name__ == "RedisStorage" else "memory"
+    init_runtime(api)
 
     dp["api"] = api
     dp["settings"] = settings
@@ -62,14 +70,25 @@ async def run() -> None:
     dp.update.middleware(AlbumMiddleware())
     dp.update.middleware(ThrottleMiddleware())
     dp.update.middleware(UserContextMiddleware(api))
+    dp.update.middleware(RuntimeGateMiddleware())
 
     dp.include_router(get_root_router())
 
     await setup_bot_commands(bot)
+    metrics.polling_ok = True
+    background = [
+        asyncio.create_task(heartbeat_loop(api, bot, settings), name="heartbeat"),
+        asyncio.create_task(events_loop(api), name="events"),
+        asyncio.create_task(jobs_loop(bot, api, settings), name="jobs"),
+    ]
     logger.info("Jayla Telegram bot polling started")
     try:
         await dp.start_polling(bot, api=api, settings=settings)
     finally:
+        metrics.polling_ok = False
+        for task in background:
+            task.cancel()
+        await asyncio.gather(*background, return_exceptions=True)
         await api.aclose()
 
 

@@ -9,6 +9,7 @@ from aiogram.types import CallbackQuery, Message, TelegramObject, Update
 
 from bot.api_client import ApiError
 from bot.i18n import t
+from bot.services.metrics import metrics
 
 logger = logging.getLogger(__name__)
 
@@ -23,13 +24,16 @@ class ErrorsMiddleware(BaseMiddleware):
         data: dict[str, Any],
     ) -> Any:
         lang = _resolve_lang(data)
+        metrics.record_update()
         try:
             return await handler(event, data)
         except ApiError as exc:
+            metrics.record_error()
             logger.warning("API error in handler: %s (%s)", exc.code, exc.status)
             await _reply_friendly(event, lang, "error.api.unavailable")
             return None
-        except Exception:
+        except Exception as exc:
+            metrics.record_error(f"{exc.__class__.__name__}: {exc}", telegram=True)
             logger.exception("Unhandled error in update handler")
             await _reply_friendly(event, lang, "error.generic")
             return None

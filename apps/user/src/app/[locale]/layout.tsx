@@ -1,12 +1,17 @@
+import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Inter } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { Header } from "@/components/layout/Header";
+import { SiteBanner } from "@/components/layout/SiteBanner";
+import { BANNER_DISMISS_COOKIE, dismissedBannerIds, loadPublicNotices } from "@/lib/public-config";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { Footer } from "@/components/layout/Footer";
 import { MockStoreHydration } from "@/components/layout/MockStoreHydration";
+import { TelemetryProvider } from "@/components/TelemetryProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import "@/styles/globals.css";
@@ -21,6 +26,18 @@ type LocaleLayoutProps = {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 };
+
+async function SiteBannerSlot({ locale }: { locale: string }) {
+  try {
+    const jar = await cookies();
+    const dismissed = dismissedBannerIds(jar.get(BANNER_DISMISS_COOKIE)?.value);
+    const notices = (await loadPublicNotices(locale)).filter((notice) => !dismissed.has(notice.id));
+    if (notices.length === 0) return null;
+    return <SiteBanner notices={notices} />;
+  } catch {
+    return null;
+  }
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -57,6 +74,10 @@ export default async function LocaleLayout({
         <NextIntlClientProvider messages={messages}>
           <TooltipProvider delayDuration={200}>
             <MockStoreHydration />
+            <TelemetryProvider />
+            <Suspense fallback={null}>
+              <SiteBannerSlot locale={locale} />
+            </Suspense>
             <Header />
             <main className="pb-24 md:pb-0">{children}</main>
             <Footer />

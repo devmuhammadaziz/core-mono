@@ -81,6 +81,8 @@ const botListingSchema = new Schema(
     publishedAt: { type: Date },
     expiresAt: { type: Date },
     contentHash: { type: String, required: true, index: true },
+    deletedAt: { type: Date },
+    isDemo: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now },
   },
   {
@@ -89,6 +91,7 @@ const botListingSchema = new Schema(
 );
 
 botListingSchema.index({ status: 1, createdAt: -1 });
+botListingSchema.index({ deletedAt: 1, status: 1, createdAt: -1 });
 botListingSchema.index({ authorTelegramId: 1, createdAt: -1 });
 botListingSchema.index({ status: 1, city: 1, district: 1, price: 1, createdAt: -1 });
 

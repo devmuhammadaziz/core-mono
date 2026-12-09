@@ -13,6 +13,8 @@ from aiogram.types import (
     Message,
 )
 
+from bot.services.events import emit
+from bot.services.runtime import current_runtime
 from bot.flows.steps import (
     Step,
     format_step_value,
@@ -68,6 +70,21 @@ async def start_posting(
     bot: Bot,
     initial_draft: dict[str, Any] | None = None,
 ) -> None:
+    actor_id = int(target.from_user.id) if target.from_user else None
+    runtime = await current_runtime()
+    if not runtime.posting_enabled:
+        if isinstance(target, CallbackQuery):
+            try:
+                await target.answer()
+            except Exception:
+                logger.debug("posting paused callback already answered")
+            chat_id = target.message.chat.id if target.message else actor_id
+        else:
+            chat_id = target.chat.id
+        if chat_id is not None:
+            await bot.send_message(chat_id, t(lang, "posting.paused"))
+        return
+
     preserved = initial_draft
     await state.clear()
     draft: dict[str, Any] = preserved if preserved else {
@@ -94,13 +111,17 @@ async def start_posting(
         multi_pick={},
     )
     await state.set_state(PostingFSM.step)
+    if actor_id:
+        emit("post_started", actor_id)
 
     if isinstance(target, CallbackQuery):
         if target.message:
             await target.answer()
-        chat_id = target.message.chat.id if target.message else target.from_user.id
+        chat_id = target.message.chat.id if target.message else actor_id
     else:
         chat_id = target.chat.id
+    if chat_id is None:
+        return
 
     if initial_draft and draft.get("price") and draft.get("photos"):
         await state.update_data(draft=draft, step_history=[], lang=lang)
@@ -140,6 +161,8 @@ async def show_current_step(
     body = f"{t(lang, 'step_progress', current=current_n, total=total)}\n\n{t(lang, prompt)}"
 
     await state.update_data(current_step_key=step_key, draft=draft)
+    if chat_id > 0:
+        emit("post_step", chat_id, step=step_key)
 
     if step.input_type == "photos":
         await state.set_state(PostingFSM.photos)
@@ -674,6 +697,14 @@ async def handle_cancel_confirm(message: Message, state: FSMContext, lang: str, 
         await state.set_state(PostingFSM.step)
         await show_current_step(message.bot, message.chat.id, state, lang, step_key)
         return
+    data = await state.get_data()
+    step_key = data.get("current_step_key")
+    if message.from_user:
+        emit(
+            "post_abandoned",
+            message.from_user.id,
+            step=str(step_key) if step_key else None,
+        )
     await state.clear()
     name = message.from_user.first_name if message.from_user else ""
     await message.answer(t(lang, "registration.greeting", name=name), reply_markup=main_menu_keyboard(lang))

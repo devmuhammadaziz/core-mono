@@ -3,6 +3,7 @@ import { ApiError } from "../../lib/api-error";
 import { normalizeKzPhone } from "../../lib/phone";
 import { BotListingModel } from "../../models/BotListing";
 import { UserModel, type UserDocument } from "../../models/User";
+import { getAppSettings } from "../settings/settings.service";
 import { toTelegramListingDTO, toTelegramUserDTO } from "./bot.mappers";
 
 function displayName(input: {
@@ -72,6 +73,10 @@ export async function registerTelegramUser(
   if (user.isBlocked) {
     throw new ApiError(403, "USER_BLOCKED", "User is blocked");
   }
+  const settings = await getAppSettings();
+  if (!settings.registrationsOpen && !user.phoneVerified) {
+    throw new ApiError(403, "REGISTRATIONS_CLOSED", "Registrations are closed");
+  }
 
   user.phone = normalized;
   user.phoneVerified = true;
@@ -128,7 +133,7 @@ export async function getTelegramUserListings(telegramId: number, limit: number)
     throw new ApiError(404, "USER_NOT_FOUND", "Telegram user not found");
   }
 
-  const listings = await BotListingModel.find({ authorTelegramId: telegramId })
+  const listings = await BotListingModel.find({ authorTelegramId: telegramId, deletedAt: null })
     .sort({ createdAt: -1 })
     .limit(limit);
 

@@ -17,3 +17,4 @@
 - [x] settings, my listings, withdraw, repost
 - [x] console Users page + basic auth middleware
 - [x] README, .env.example, final self-review for dead buttons, hardcoded strings, unescaped HTML
+- [x] admin plumbing: heartbeat, events, jobs, runtime gate, photo mirroring

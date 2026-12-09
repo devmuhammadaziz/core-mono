@@ -34,6 +34,7 @@ import {
 import { formatPrice } from "@/lib/format";
 import { SEED_LISTINGS } from "@/lib/mock-data";
 import { cn } from "@/lib/cn";
+import { trackEvent } from "@/lib/telemetry";
 
 export function SearchBar({ className }: { className?: string }) {
   const t = useTranslations("home");
@@ -170,6 +171,10 @@ export function SearchBar({ className }: { className?: string }) {
     if (rooms.length) params.set("rooms", rooms.join(","));
     if (priceMin > PRICE_MIN) params.set("priceMin", String(priceMin));
     if (priceMax < PRICE_MAX) params.set("priceMax", String(priceMax));
+    const meta: Record<string, string | number> = {};
+    if (city) meta.city = city;
+    if (rooms.length) meta.rooms = rooms.length;
+    trackEvent("search", Object.keys(meta).length ? { meta } : undefined);
     setMobileOpen(false);
     router.push(`/listings?${params.toString()}`);
   }

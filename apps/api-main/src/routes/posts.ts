@@ -35,6 +35,7 @@ export const postsRoutes = new Elysia({ prefix: "/api/posts" })
       PostModel.find({ status: "ACTIVE" }).sort({ createdAt: -1 }).lean(),
       BotListingModel.find({
         status: "ACTIVE",
+        deletedAt: null,
         $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }],
       })
         .sort({ publishedAt: -1, createdAt: -1 })

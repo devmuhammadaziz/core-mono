@@ -70,4 +70,7 @@ pytest
 - `bot/render/post.py` — HTML listing templates
 - `bot/render/publish.py` — photo/album/text send helpers
 - `bot/routers/*` — start, menu, posting, settings, my listings, moderation
-- `bot/api_client.py` — HTTP client to api-main (no direct MongoDB)
+- `bot/api_client.py` — HTTP client to api-main (no direct MongoDB), including heartbeat, events, jobs, runtime settings, broadcasts, and photo upload
+- Background loops (MemoryStorage stays the default FSM): heartbeat every 30s, event flush every 10s, job claim every 3s
+- Runtime cache (30s): maintenance replies only to `/start`, `postingEnabled` blocks new posts, blocked users get one notice
+- After a listing is created, Telegram photos are re-encoded with Pillow and uploaded to `/api/v1/bot/listings/:id/photos`

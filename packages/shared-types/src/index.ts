@@ -559,3 +559,453 @@ export interface AdminUsersPage {
   data: TelegramUserDTO[];
   nextCursor?: string;
 }
+
+// --- Admin console ---
+
+export type AdminRole = "owner" | "admin" | "moderator" | "analyst";
+
+export const ADMIN_ROLES: readonly AdminRole[] = ["owner", "admin", "moderator", "analyst"];
+
+export interface AdminUserDTO {
+  id: string;
+  username: string;
+  role: AdminRole;
+  telegramId?: number;
+  mustChangePassword: boolean;
+  disabled: boolean;
+  lastLoginAt?: string;
+  createdAt: string;
+}
+
+export interface AdminSessionDTO {
+  id: string;
+  adminId: string;
+  ip?: string;
+  userAgent?: string;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  revokedAt?: string;
+  current: boolean;
+}
+
+export interface AdminLoginResult {
+  accessToken: string;
+  refreshToken: string;
+  mustChangePassword: boolean;
+  user: AdminUserDTO;
+}
+
+export interface AuditLogDTO {
+  id: string;
+  actorId: string;
+  actorName: string;
+  action: string;
+  targetType?: string;
+  targetId?: string;
+  meta?: Record<string, string | number | boolean>;
+  ip?: string;
+  userAgent?: string;
+  at: string;
+}
+
+export interface AuditLogPage {
+  data: AuditLogDTO[];
+  nextCursor?: string;
+}
+
+export interface MetricsOverviewDTO {
+  from: string;
+  to: string;
+  requests: number;
+  errors: number;
+  errorRate: number;
+  latencyMs: {
+    p50: number;
+    p95: number;
+    p99: number;
+  };
+}
+
+export type MetricClientKind = "website" | "console" | "telegram-bot";
+
+export const METRIC_CLIENT_KINDS: readonly MetricClientKind[] = [
+  "website",
+  "console",
+  "telegram-bot",
+];
+
+export interface RouteMetricDTO {
+  route: string;
+  method: string;
+  kind: MetricClientKind;
+  requests: number;
+  c4xx: number;
+  c5xx: number;
+  avgMs: number;
+  maxMs: number;
+  latencyMs: {
+    p50: number;
+    p95: number;
+    p99: number;
+  };
+}
+
+export interface ErrorEventDTO {
+  id: string;
+  at: string;
+  message: string;
+  name?: string;
+  code?: string;
+  path?: string;
+  method?: string;
+  status?: number;
+  requestId?: string;
+  fingerprint?: string;
+}
+
+export interface ErrorEventPage {
+  data: ErrorEventDTO[];
+  nextCursor?: string;
+}
+
+export interface HealthOverviewDTO {
+  status: "ok" | "degraded" | "down";
+  database: "connected" | "disconnected";
+  latencyMs: number | null;
+  botLastSeenAt: string | null;
+  openIncidents: number;
+  openAlerts: number;
+  checkedAt: string;
+}
+
+export type IncidentSeverity = "low" | "medium" | "high" | "critical";
+
+export type IncidentStatus = "open" | "acknowledged" | "resolved";
+
+export interface IncidentDTO {
+  id: string;
+  title: string;
+  summary: string;
+  severity: IncidentSeverity;
+  status: IncidentStatus;
+  source: string;
+  openedAt: string;
+  acknowledgedAt?: string;
+  resolvedAt?: string;
+  updatedAt: string;
+}
+
+export type AdminAlertSeverity = "info" | "warning" | "critical";
+
+export type AdminAlertStatus = "open" | "acknowledged" | "resolved";
+
+export interface AdminAlertDTO {
+  id: string;
+  title: string;
+  message: string;
+  severity: AdminAlertSeverity;
+  status: AdminAlertStatus;
+  source: string;
+  incidentId?: string;
+  createdAt: string;
+  acknowledgedAt?: string;
+  resolvedAt?: string;
+}
+
+export type BannerLevel = "info" | "warning" | "critical";
+
+export interface BannerTextDTO {
+  ru: string;
+  kk: string;
+  en: string;
+}
+
+export interface PublicBannerDTO {
+  enabled: boolean;
+  level: BannerLevel;
+  text: BannerTextDTO;
+}
+
+export interface AppSettingsDTO {
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
+  registrationsOpen: boolean;
+  listingsOpen: boolean;
+  dailyPostLimit: number;
+  maxPendingPerUser: number;
+  bannerEnabled: boolean;
+  bannerLevel: BannerLevel;
+  bannerMessage: string;
+  bannerText: BannerTextDTO;
+  telegramAlertsEnabled: boolean;
+  updatedAt: string;
+}
+
+export type BroadcastAudience = "all" | "telegram" | "landlords" | "staff";
+
+export const BROADCAST_AUDIENCES: readonly BroadcastAudience[] = [
+  "all",
+  "telegram",
+  "landlords",
+  "staff",
+];
+
+export type BroadcastStatus =
+  | "draft"
+  | "scheduled"
+  | "sending"
+  | "sent"
+  | "failed"
+  | "cancelled";
+
+export interface BroadcastDTO {
+  id: string;
+  title: string;
+  bodyHtml: string;
+  audience: BroadcastAudience;
+  status: BroadcastStatus;
+  scheduledAt?: string;
+  sentAt?: string;
+  createdBy: string;
+  targeted: number;
+  sent: number;
+  failed: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AdminSearchKind = "user" | "listing" | "admin" | "broadcast" | "incident";
+
+export interface AdminSearchResult {
+  kind: AdminSearchKind;
+  id: string;
+  label: string;
+  description?: string;
+  href: string;
+}
+
+export interface PublicConfigDTO {
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
+  bannerEnabled: boolean;
+  bannerMessage: string;
+  banner: PublicBannerDTO;
+}
+
+export interface RuntimeSettingsDTO extends AppSettingsDTO {
+  postingEnabled: boolean;
+}
+
+export type BotJobStatus = "pending" | "running" | "succeeded" | "failed" | "cancelled";
+
+export interface BotJobDTO {
+  id: string;
+  type: string;
+  status: BotJobStatus;
+  payload: Record<string, string | number | boolean | null>;
+  runAt: string;
+  attempts: number;
+  maxAttempts: number;
+  lastError?: string;
+  workerId?: string;
+  lockedAt?: string;
+  finishedAt?: string;
+  createdAt: string;
+}
+
+export interface AdminListingCounts {
+  PENDING_REVIEW: number;
+  PUBLISHING: number;
+  ACTIVE: number;
+  REJECTED: number;
+  WITHDRAWN: number;
+  EXPIRED: number;
+  deleted: number;
+}
+
+export interface AdminListingListItem {
+  id: string;
+  code: string;
+  status: BotListingStatus;
+  dealType: DealType;
+  propertyType: BotPropertyType;
+  city: BotCity;
+  district: string;
+  address: string;
+  price: number;
+  contactPhoneMasked: string;
+  authorTelegramId: number;
+  createdAt: string;
+  publishedAt?: string;
+  deletedAt?: string;
+}
+
+export interface AdminListingDetailDTO extends AdminListingListItem {
+  description?: string;
+  deposit?: number;
+  rejectReason?: string;
+  ownerType: BotOwnerType;
+  photoCount: number;
+  authorId: string;
+  authorName: string;
+  authorBlocked: boolean;
+  channelMessageIds: number[];
+  expiresAt?: string;
+  moderatedBy?: string;
+  moderatedAt?: string;
+}
+
+export interface AdminListingPage {
+  data: AdminListingListItem[];
+  nextCursor?: string;
+  counts: AdminListingCounts;
+}
+
+export interface AdminBulkFailure {
+  id: string;
+  code: string;
+  message: string;
+}
+
+export interface AdminBulkResult {
+  ok: string[];
+  failed: AdminBulkFailure[];
+}
+
+export interface BroadcastPage {
+  data: BroadcastDTO[];
+  nextCursor?: string;
+}
+
+export interface BroadcastPreviewDTO {
+  count: number;
+  sample: { id: string; label: string }[];
+}
+
+export interface BroadcastRecipientDTO {
+  telegramId: number;
+}
+
+export interface BroadcastRecipientPage {
+  data: BroadcastRecipientDTO[];
+  nextCursor?: string;
+}
+
+export type DashboardRange = "7d" | "30d" | "90d";
+
+export interface DashboardKpiDTO {
+  key: string;
+  label: string;
+  value: number;
+  previous: number;
+  delta: number;
+  deltaPct: number;
+  sparkline: number[];
+}
+
+export interface DashboardPointDTO {
+  date: string;
+  value: number;
+}
+
+export interface AdminDashboardDTO {
+  range: DashboardRange;
+  from: string;
+  to: string;
+  kpis: DashboardKpiDTO[];
+  series: {
+    users: DashboardPointDTO[];
+    listings: DashboardPointDTO[];
+    requests: DashboardPointDTO[];
+  };
+  pending: AdminListingListItem[];
+  activity: AuditLogDTO[];
+}
+
+export type AnalyticsRange = "1h" | "6h" | "24h" | "7d" | "30d" | "90d";
+
+export interface AnalyticsWindow {
+  range: AnalyticsRange;
+  from: string;
+  to: string;
+}
+
+export interface TrafficAnalyticsDTO extends AnalyticsWindow {
+  visitors: number;
+  pageviews: number;
+  previous: { visitors: number; pageviews: number };
+  deltas: { visitors: number | null; pageviews: number | null };
+  series: { t: string; visitors: number; pageviews: number }[];
+  topPages: { path: string; pageviews: number; visitors: number }[];
+  referrers: { referrer: string; count: number }[];
+  devices: { device: string; count: number }[];
+  locales: { locale: string; count: number }[];
+}
+
+export type WebFunnelStep = "listing_view" | "phone_reveal" | "telegram_click" | "message_sent";
+
+export interface FunnelStepDTO {
+  name: WebFunnelStep;
+  events: number;
+  visitors: number;
+  conversion: number | null;
+}
+
+export interface FunnelAnalyticsDTO extends AnalyticsWindow {
+  steps: FunnelStepDTO[];
+}
+
+export type VitalName = "LCP" | "INP" | "CLS" | "TTFB";
+
+export type VitalRating = "good" | "needs-improvement" | "poor";
+
+export interface VitalsMetricDTO {
+  name: VitalName;
+  p75: number | null;
+  samples: number;
+  ratings: Record<VitalRating, number>;
+}
+
+export interface VitalsAnalyticsDTO extends AnalyticsWindow {
+  metrics: VitalsMetricDTO[];
+  worstPages: { path: string; metric: VitalName; p75: number; samples: number }[];
+}
+
+export interface MarketplaceAnalyticsDTO extends AnalyticsWindow {
+  series: { t: string; rent: number; sale: number }[];
+  byPropertyType: { propertyType: string; count: number }[];
+  byDistrict: {
+    district: string;
+    count: number;
+    avgPrice: number | null;
+    avgPricePerM2: number | null;
+  }[];
+}
+
+export interface GrowthAnalyticsDTO extends AnalyticsWindow {
+  series: { t: string; registrations: number }[];
+  languages: { language: string; count: number }[];
+  sources: { source: string; count: number }[];
+  botUsers: { active: number; blocked: number; total: number };
+}
+
+export type BotFunnelStepName =
+  | "started"
+  | "registered"
+  | "post_started"
+  | "post_submitted"
+  | "confirmed";
+
+export interface BotFunnelStepDTO {
+  name: BotFunnelStepName;
+  events: number;
+  visitors: number;
+  conversion: number | null;
+  dropOff: number | null;
+}
+
+export interface BotFunnelAnalyticsDTO extends AnalyticsWindow {
+  steps: BotFunnelStepDTO[];
+  dropOffByStep: { step: string; entered: number; abandoned: number }[];
+}

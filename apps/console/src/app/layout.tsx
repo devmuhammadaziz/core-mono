@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { Toaster } from "sonner";
-import { ConsoleSidebar } from "@/components/ConsoleSidebar";
+import { getMe } from "@/lib/session";
+import { isRedirectError } from "@/lib/api-error";
+import { Providers } from "@/components/providers";
 import "./globals.css";
 
 const inter = Inter({
@@ -10,28 +11,23 @@ const inter = Inter({
   display: "swap",
 });
 
-const title = process.env.NEXT_PUBLIC_ADMIN_TITLE ?? "Jayla Console";
-
 export const metadata: Metadata = {
-  title,
+  title: { default: "Dashboard", template: "%s · Jayla Console" },
   description: "Jayla admin console",
+  robots: { index: false, follow: false },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  try {
+    await getMe();
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+  }
+
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className="min-h-screen antialiased">
-        <div className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col md:flex-row">
-          <ConsoleSidebar />
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--canvas)] p-4 md:p-8">
-            {children}
-          </main>
-        </div>
-        <Toaster position="top-right" richColors closeButton />
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

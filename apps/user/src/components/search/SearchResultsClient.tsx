@@ -61,6 +61,7 @@ import { useMounted } from "@/hooks/useMounted";
 import { SEED_LISTINGS } from "@/lib/mock-data";
 import { toQuery } from "@/lib/search-params";
 import { cn } from "@/lib/cn";
+import { trackEvent } from "@/lib/telemetry";
 
 type Props = {
   initialData: ListingCardDTO[];
@@ -240,6 +241,7 @@ export function SearchResultsClient({
   }
 
   function applyDraft() {
+    trackEvent("search");
     navigate(draft);
     setDistrictOpen(false);
     setRoomsOpen(false);

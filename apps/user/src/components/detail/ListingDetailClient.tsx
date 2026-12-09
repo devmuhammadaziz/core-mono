@@ -46,6 +46,7 @@ import {
   formatPrice,
   formatRoomsLabel,
 } from "@/lib/format";
+import { trackEvent } from "@/lib/telemetry";
 
 type Props = {
   listing: Listing;
@@ -72,6 +73,7 @@ export function ListingDetailClient({ listing, similar }: Props) {
 
   useEffect(() => {
     void addRecentlyViewed(listing.id);
+    trackEvent("listing_view", { listingId: listing.id });
   }, [listing.id]);
 
   useEffect(() => {
@@ -89,6 +91,7 @@ export function ListingDetailClient({ listing, similar }: Props) {
     }
     const value = await revealPhone(listing.id);
     setPhone(value);
+    trackEvent("phone_reveal", { listingId: listing.id });
     toast.success(t("phoneRevealed"));
   }
 
@@ -100,6 +103,7 @@ export function ListingDetailClient({ listing, similar }: Props) {
     }
     if (!message.trim()) return;
     await sendMessage(listing.id, message.trim());
+    trackEvent("message_sent", { listingId: listing.id });
     setMessage("");
     setMessageOpen(false);
     toast.success(t("messageSent"));
@@ -109,10 +113,21 @@ export function ListingDetailClient({ listing, similar }: Props) {
     const url = window.location.href;
     if (navigator.share) {
       await navigator.share({ title: listing.title, url });
+      trackEvent("share", { listingId: listing.id });
       return;
     }
     await navigator.clipboard.writeText(url);
+    trackEvent("share", { listingId: listing.id });
     toast.success(t("linkCopied"));
+  }
+
+  function onTelegram() {
+    trackEvent("telegram_click", { listingId: listing.id });
+    window.open(
+      listing.telegramUsername ? `https://t.me/${listing.telegramUsername}` : TELEGRAM_BOT_URL,
+      "_blank",
+      "noopener,noreferrer",
+    );
   }
 
   async function onReport(reason: string) {
@@ -361,15 +376,7 @@ export function ListingDetailClient({ listing, similar }: Props) {
               type="button"
               variant="secondary"
               className="w-full"
-              onClick={() =>
-                window.open(
-                  listing.telegramUsername
-                    ? `https://t.me/${listing.telegramUsername}`
-                    : TELEGRAM_BOT_URL,
-                  "_blank",
-                  "noopener,noreferrer"
-                )
-              }
+              onClick={onTelegram}
             >
               {t("writeTelegram")}
             </Button>

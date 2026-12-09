@@ -9,6 +9,7 @@ from aiogram.types import CallbackQuery, Message
 
 from bot.api_client import ApiClient, ApiError
 from bot.flows.engine import start_posting
+from bot.services.events import emit
 from bot.flows.validators import normalize_kz_phone
 from bot.i18n import t
 from bot.keyboards import language_keyboard, main_menu_keyboard, share_phone_keyboard
@@ -39,6 +40,7 @@ async def cmd_start(
     api_user: dict[str, Any] | None = None,
 ) -> None:
     assert message.from_user
+    emit("start", message.from_user.id)
     deep = ""
     if message.text and len(message.text.split(maxsplit=1)) > 1:
         deep = message.text.split(maxsplit=1)[1].strip().lower()
@@ -133,6 +135,7 @@ async def on_contact_shared(
             await message.answer(t(lang, "error.api.unavailable"))
         return
 
+    emit("registered", message.from_user.id)
     await message.answer(t(lang, "registration.done"), reply_markup=main_menu_keyboard(lang))
     pending_post = data.get(_PENDING_POST_KEY)
     await state.clear()

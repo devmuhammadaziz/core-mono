@@ -37,7 +37,10 @@ from bot.flows.engine import (
 from bot.flows.steps import STEPS, get_step, get_draft_value, format_step_value
 from bot.i18n import t
 from bot.keyboards import main_menu_keyboard
+from bot.services.events import emit
 from bot.services.moderation import send_moderation_package
+from bot.services.photos import schedule_mirror
+from bot.services.runtime import current_runtime
 
 router = Router(name="posting")
 
@@ -169,6 +172,10 @@ async def preview_submit(
     assert message.from_user
     data = await state.get_data()
     lang = _lang(api_user, data)
+    runtime = await current_runtime()
+    if not runtime.posting_enabled:
+        await message.answer(t(lang, "posting.paused"), reply_markup=main_menu_keyboard(lang))
+        return
     draft = data.get("draft") or {}
     username = message.from_user.username or (api_user or {}).get("username")
     payload = draft_to_api(draft, telegram_username=username)
@@ -177,9 +184,11 @@ async def preview_submit(
         result = await api.create_listing(telegram_id=message.from_user.id, draft=payload)
     except ApiError as exc:
         if exc.code == "DAILY_LIMIT":
-            await message.answer(t(lang, "error.api.daily_limit", limit=5))
+            await message.answer(t(lang, "error.api.daily_limit", limit=runtime.daily_post_limit))
         elif exc.code == "TOO_MANY_PENDING":
-            await message.answer(t(lang, "error.api.too_many_pending", limit=3))
+            await message.answer(
+                t(lang, "error.api.too_many_pending", limit=runtime.max_pending_per_user),
+            )
         elif exc.code == "DUPLICATE":
             await message.answer(t(lang, "error.api.duplicate"))
         elif exc.status == 422:
@@ -189,6 +198,8 @@ async def preview_submit(
         return
 
     await message.answer(t(lang, "submit.success"), reply_markup=main_menu_keyboard(lang))
+    emit("post_submitted", message.from_user.id)
+    schedule_mirror(message.bot, api, result)
     await state.clear()
 
     from bot.config import get_settings

@@ -1,0 +1,42 @@
+---
+description: Console (admin panel) design, UX, data and security rules. Overrides borderless rule for dashboards.
+globs: apps/console/**
+alwaysApply: true
+---
+
+# Quality bar: Stripe Dashboard / Vercel / Linear. Dense but airy, calm, fast, trustworthy.
+The console UI is ENGLISH. Same Sky & Ink tokens as rule 01 (shared), with these console overrides:
+
+## Layout
+- Page bg --canvas. Cards: --surface, 1px --border, radius 16, padding 20, NO shadow (bordered cards are allowed in the console, unlike the user site).
+- Shell: sidebar 248px (collapsed 72px, remembers state, mobile = vaul drawer) with groups Overview / Marketplace / Insights / Growth / System; top bar 64px (breadcrumb, Cmd+K trigger, system status pill, alerts bell, theme toggle, user menu); content max-w 1440, padding 24 mobile / 32 desktop.
+- Page header: H1 24/700, muted description, actions on the right. Section titles 16/600.
+- Sidebar active item: --primary-soft bg + --primary text + Bold icon; inactive Linear icon, muted. Item height 40, radius 10.
+
+## KPI card
+Label 13 muted, value 28/700 tabular-nums, delta chip vs previous period (up = success, down = danger, inverted for error rates), 56px sparkline, optional link. Skeleton with the same size while loading.
+
+## Charts (recharts, lazy-loaded with next/dynamic, ssr false)
+- Palette in order: --primary, #38BDF8, #6366F1, --gold, --success. Max 5 series. Horizontal dashed gridlines only, axis text 12px --muted, no chart borders, no 3D, no pie (donut only, max 5 slices + "Other").
+- Fixed heights (240 small / 320 large) inside ResponsiveContainer, custom tooltip card (surface, border, radius 12, tabular numbers), legend top-right, loading skeleton of the same height, empty state with icon + one line.
+- Compact numbers (12.4K), prices "250 000 ₸", dates "12 Dec", times in Asia/Almaty (UTC+5) everywhere, relative time with absolute time in tooltip.
+
+## Tables (TanStack Table)
+Toolbar: search, filter pills (Radix popovers per rule 07), sort menu, Export CSV. Sticky header, row height 52, hover --canvas, selection checkboxes with a bulk-action bar, columns never wrap (truncate with tooltip), scroll inside the container (never page-level horizontal scroll), cursor "Load more", skeleton rows, empty state. Row click opens a right Sheet (Radix Dialog, 520px, esc to close, focus return) with tabs.
+Status badges: Active success, Pending amber, Publishing primary (pulse dot), Rejected danger, Withdrawn/Expired neutral. Health dots: operational green, degraded amber, down red, unknown gray, always with text, never color alone.
+
+## Data and refresh
+Server Components fetch initial data; client widgets that must stay live (health, KPIs, queue) use TanStack Query with refetchInterval 15-30s, paused when the tab is hidden. Every query has loading, error (retry button) and empty states.
+
+## Security
+- No page renders without a valid session. Tokens only in httpOnly cookies, handled by the console server layer (BFF). No token in JS, localStorage or URLs.
+- Mutations require same-origin check + SameSite=Strict cookies. Destructive or broad actions use a confirm dialog; broadcasts to everyone require typing the audience count.
+- Mask phone numbers in lists (+7 777 ***-**-67); revealing a full number calls an audited endpoint.
+- Every mutating call is audited server-side. Never expose stack traces, internal URLs or env values in the UI.
+- CSV exports neutralize formula injection (prefix cells starting with = + - @ with a single quote).
+
+## Icons and copy
+Iconsax-react only. If a name does not exist, pick the closest Iconsax icon, never another library. Short, direct copy. No emoji in UI.
+
+## Checklist before replying
+[ ] tokens only [ ] iconsax only [ ] loading/empty/error states [ ] Asia/Almaty times [ ] audited mutation [ ] no native controls [ ] dark mode [ ] 1440px and 390px both look premium

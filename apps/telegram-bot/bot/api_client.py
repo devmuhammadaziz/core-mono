@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 import httpx
+
+from bot.services.metrics import metrics
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +25,8 @@ class ApiClient:
     def __init__(self, base_url: str, service_token: str) -> None:
         self._base_url = base_url.rstrip("/")
         self._headers = {"X-Service-Token": service_token}
+        self._skip_bot_blocked = False
+        self._skip_moderation_message = False
         self._client = httpx.AsyncClient(
             base_url=self._base_url,
             headers=self._headers,
@@ -38,16 +43,22 @@ class ApiClient:
         *,
         json: dict[str, Any] | None = None,
         params: dict[str, Any] | None = None,
+        form: dict[str, Any] | None = None,
+        files: dict[str, Any] | None = None,
+        envelope: bool = False,
     ) -> dict[str, Any]:
         last_error: Exception | None = None
         attempts = 3
         for attempt in range(attempts):
+            started = time.perf_counter()
             try:
                 response = await self._client.request(
                     method,
                     path,
                     json=json,
                     params=params,
+                    data=form,
+                    files=files,
                 )
             except (httpx.TimeoutException, httpx.NetworkError) as exc:
                 last_error = exc
@@ -61,6 +72,8 @@ class ApiClient:
                     )
                     continue
                 raise ApiError("NETWORK_ERROR", "Service temporarily unavailable", 503) from exc
+
+            metrics.record_api_latency((time.perf_counter() - started) * 1000)
 
             if response.status_code >= 500 and attempt < attempts - 1:
                 logger.warning(
@@ -87,6 +100,8 @@ class ApiClient:
                 )
 
             data = _safe_json(response)
+            if envelope and isinstance(data, dict):
+                return data
             if isinstance(data, dict) and "data" in data:
                 inner = data["data"]
                 if isinstance(inner, dict):
@@ -246,6 +261,145 @@ class ApiClient:
             f"{API_PREFIX}/listings/{listing_id}/withdraw",
             json=payload,
         )
+
+    async def heartbeat(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("POST", f"{API_PREFIX}/heartbeat", json=payload)
+
+    async def post_bot_events(self, events: list[dict[str, Any]]) -> dict[str, Any]:
+        return await self._request("POST", f"{API_PREFIX}/events", json={"events": events})
+
+    async def get_runtime_settings(self) -> dict[str, Any]:
+        return await self._request("GET", f"{API_PREFIX}/runtime-settings")
+
+    async def claim_jobs(self, worker_id: str, *, max_jobs: int = 1) -> list[dict[str, Any]]:
+        result = await self._request(
+            "POST",
+            f"{API_PREFIX}/jobs/claim",
+            json={"workerId": worker_id, "max": max_jobs},
+        )
+        data = result.get("data")
+        if isinstance(data, list):
+            return [item for item in data if isinstance(item, dict)]
+        return []
+
+    async def complete_job(self, job_id: str, worker_id: str) -> dict[str, Any]:
+        return await self._request(
+            "POST",
+            f"{API_PREFIX}/jobs/{job_id}/complete",
+            json={"workerId": worker_id},
+        )
+
+    async def fail_job(
+        self,
+        job_id: str,
+        worker_id: str,
+        error: str,
+        *,
+        retry: bool,
+    ) -> dict[str, Any]:
+        text = error.replace("\n", " ").replace("\r", " ").strip()[:500] or "job failed"
+        return await self._request(
+            "POST",
+            f"{API_PREFIX}/jobs/{job_id}/fail",
+            json={"workerId": worker_id, "error": text, "retry": retry},
+        )
+
+    async def upload_listing_photo(
+        self,
+        listing_id: str,
+        index: int,
+        content: bytes,
+    ) -> dict[str, Any]:
+        return await self._request(
+            "POST",
+            f"{API_PREFIX}/listings/{listing_id}/photos",
+            form={"index": str(index)},
+            files={"file": ("photo.jpg", content, "image/jpeg")},
+        )
+
+    async def get_broadcast(self, broadcast_id: str) -> dict[str, Any]:
+        return await self._request("GET", f"{API_PREFIX}/broadcasts/{broadcast_id}")
+
+    async def get_broadcast_recipients(
+        self,
+        broadcast_id: str,
+        *,
+        cursor: str | None = None,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        params: dict[str, Any] = {"limit": limit}
+        if cursor:
+            params["cursor"] = cursor
+        return await self._request(
+            "GET",
+            f"{API_PREFIX}/broadcasts/{broadcast_id}/recipients",
+            params=params,
+            envelope=True,
+        )
+
+    async def post_broadcast_progress(
+        self,
+        broadcast_id: str,
+        *,
+        sent_delta: int,
+        failed_delta: int,
+        done: bool = False,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "sentDelta": sent_delta,
+            "failedDelta": failed_delta,
+        }
+        if done:
+            body["done"] = True
+        return await self._request(
+            "POST",
+            f"{API_PREFIX}/broadcasts/{broadcast_id}/progress",
+            json=body,
+        )
+
+    async def set_moderation_message(
+        self,
+        listing_id: str,
+        *,
+        chat_id: int,
+        message_id: int,
+    ) -> bool:
+        """Store the admin-group message pointer when api-main accepts it."""
+        if self._skip_moderation_message:
+            return False
+        try:
+            await self._request(
+                "POST",
+                f"{API_PREFIX}/listings/{listing_id}/moderation-message",
+                json={"chatId": chat_id, "messageId": message_id},
+            )
+        except ApiError as exc:
+            if exc.status in {404, 405, 422}:
+                self._skip_moderation_message = True
+                logger.info("Listing moderationMessage is not stored by the API")
+                return False
+            logger.warning("moderationMessage save failed: %s", exc.code)
+            return False
+        return True
+
+    async def mark_bot_blocked(self, telegram_id: int) -> bool:
+        """Tell api-main this user blocked the bot, when that route exists."""
+        if self._skip_bot_blocked:
+            return False
+        try:
+            await self._request(
+                "POST",
+                f"{API_PREFIX}/users/{telegram_id}/bot-blocked",
+                json={},
+            )
+        except ApiError as exc:
+            if exc.status in {404, 405, 422}:
+                self._skip_bot_blocked = True
+                logger.info("botBlocked is not supported by the API")
+                return False
+            logger.warning("botBlocked mark failed: %s", exc.code)
+            return False
+        return True
 
 
 def _safe_json(response: httpx.Response) -> Any:

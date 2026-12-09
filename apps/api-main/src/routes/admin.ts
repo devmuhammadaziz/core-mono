@@ -1,11 +1,10 @@
 import { Elysia, t } from "elysia";
+import { requireAdminPlugin } from "../plugins/require-admin";
 import { PostModel } from "../models/Post";
 import { UserModel } from "../models/User";
 
-/**
- * Starter admin routes — protect with JWT/role middleware before production.
- */
-export const adminRoutes = new Elysia({ prefix: "/api/admin" })
+export const adminRoutes = new Elysia({ prefix: "/api/admin", normalize: false })
+  .use(requireAdminPlugin())
   .get("/users", async () => {
     const users = await UserModel.find().sort({ createdAt: -1 }).lean();
     return users.map((user) => ({

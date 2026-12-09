@@ -1,0 +1,51 @@
+import { Elysia, status, t } from "elysia";
+import { requireAdminPlugin } from "../../plugins/require-admin";
+import { validationPlugin } from "../../lib/validation";
+import { handleRouteError } from "../bot/bot.errors";
+import { openListingPhoto, storeListingPhoto } from "./media.service";
+
+const strict = { additionalProperties: false } as const;
+
+export const adminMediaRoutes = new Elysia({ prefix: "/api/v1/admin", normalize: false })
+  .use(validationPlugin)
+  .use(requireAdminPlugin())
+  .get(
+    "/media/listings/:id/:n",
+    async ({ params }) => {
+      try {
+        return await openListingPhoto(params.id, Number(params.n));
+      } catch (error) {
+        return handleRouteError(error);
+      }
+    },
+    {
+      params: t.Object({
+        id: t.String({ pattern: "^[a-fA-F0-9]{24}$" }),
+        n: t.String({ pattern: "^[0-9]{1,2}$" }),
+      }),
+    },
+  );
+
+export const botPhotosRoutes = new Elysia({ name: "bot-listing-photos" })
+  .use(validationPlugin)
+  .post(
+    "/listings/:id/photos",
+    async ({ params, body }) => {
+      try {
+        const data = await storeListingPhoto(params.id, Number(body.index), body.file);
+        return status(201, { data });
+      } catch (error) {
+        return handleRouteError(error);
+      }
+    },
+    {
+      params: t.Object({ id: t.String({ pattern: "^[a-fA-F0-9]{24}$" }) }),
+      body: t.Object(
+        {
+          file: t.File({ maxSize: "8m" }),
+          index: t.Numeric({ minimum: 0, maximum: 11 }),
+        },
+        strict,
+      ),
+    },
+  );

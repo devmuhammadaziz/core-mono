@@ -135,4 +135,15 @@ Expected shape:
   "uptime": 12.34
 }
 ```
+
+## Admin API and demo data
+
+Admin routes live under `/api/v1/admin` and require an admin access token (username and password; there is no `ADMIN_API_KEY`). The user site reads `GET /api/v1/public/config` (banner and maintenance, cacheable for 60 seconds). The Telegram bot calls `/api/v1/bot/*` with `X-Service-Token`: runtime settings, job claim/complete/fail, listing photo upload, and broadcast delivery.
+
+Seed realistic `isDemo` documents (users, listings, telemetry, metrics, health, audits, broadcasts). Production is refused. `--clear` deletes `isDemo` documents and leaves everything else.
+
+```bash
+pnpm --filter @core/api-main seed:demo -- --yes
+pnpm --filter @core/api-main seed:demo -- --yes --clear
+```
 # jayla

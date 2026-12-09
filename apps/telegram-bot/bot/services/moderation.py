@@ -11,6 +11,7 @@ from bot.config import Settings
 from bot.flows.draft_codec import listing_to_draft
 from bot.render.post import build_post_html
 from bot.render.publish import preview_listing
+from bot.services.moderation_ref import remember
 
 logger = logging.getLogger(__name__)
 
@@ -44,12 +45,20 @@ async def send_moderation_package(
             ],
         ],
     )
-    await bot.send_message(
+    sent = await bot.send_message(
         settings.admin_chat_id,
         summary,
         reply_markup=kb,
         reply_to_message_id=anchor_id,
     )
+    listing_id = str(listing.get("id") or "")
+    if listing_id:
+        remember(listing_id, sent.chat.id, sent.message_id)
+        await api.set_moderation_message(
+            listing_id,
+            chat_id=sent.chat.id,
+            message_id=sent.message_id,
+        )
 
 
 def _format_admin_summary(listing: dict[str, Any], *, user: dict[str, Any] | None) -> str:
