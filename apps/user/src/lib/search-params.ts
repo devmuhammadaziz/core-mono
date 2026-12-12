@@ -1,6 +1,7 @@
 import type {
   BuildingStructure,
   CityId,
+  DealType,
   District,
   ListingSearchParams,
   ListingSort,
@@ -23,8 +24,13 @@ export function parseSearchParams(
     .filter((n) => [0, 1, 2, 3, 4].includes(n)) as RoomCount[];
   const buildingType = multi(input.buildingType).filter(Boolean) as BuildingStructure[];
 
+  const dealRaw = typeof input.dealType === "string" ? input.dealType : undefined;
+  const dealType: DealType | undefined =
+    dealRaw === "rent" || dealRaw === "sale" ? dealRaw : undefined;
+
   return {
     q: typeof input.q === "string" ? input.q : undefined,
+    dealType,
     city: cities.length ? cities : undefined,
     district: districts.length ? districts : undefined,
     rooms: rooms.length ? rooms : undefined,
@@ -51,6 +57,7 @@ export function parseSearchParams(
 export function toQuery(params: ListingSearchParams): string {
   const sp = new URLSearchParams();
   if (params.q) sp.set("q", params.q);
+  if (params.dealType) sp.set("dealType", params.dealType);
   if (params.city) {
     const c = Array.isArray(params.city) ? params.city : [params.city];
     if (c.length) sp.set("city", c.join(","));

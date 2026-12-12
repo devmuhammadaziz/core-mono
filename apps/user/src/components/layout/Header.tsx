@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import {
   ArrowDown2,
   Heart,
-  Home2,
   Logout,
   Notification,
   ProfileCircle,
@@ -55,20 +55,33 @@ export function Header() {
         )}
       >
         <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between gap-3 px-4 md:px-6 xl:px-8">
-          <Link href="/" className="inline-flex items-center gap-2 text-primary" aria-label="Jayla">
-            <Home2 size={24} color="currentColor" variant="Bold" aria-hidden />
-            <span className="text-xl font-extrabold tracking-[-0.03em] text-ink">Jayla</span>
+          <Link href="/" className="inline-flex shrink-0 items-center" aria-label="Jayla">
+            <Image
+              src="/brand/jayla-logo.png"
+              alt="Jayla"
+              width={224}
+              height={112}
+              className="h-9 w-auto max-w-none object-contain object-left md:h-11"
+              style={{ width: "auto" }}
+              priority
+            />
           </Link>
 
           <nav className="hidden items-center gap-8 md:flex" aria-label={t("main")}>
-            <Link href="/listings" className="text-sm font-semibold text-ink hover:text-primary">
+            <Link
+              href="/listings?dealType=sale"
+              className="text-sm font-semibold text-ink hover:text-primary"
+            >
+              {t("sale")}
+            </Link>
+            <Link
+              href="/listings?dealType=rent"
+              className="text-sm font-semibold text-ink hover:text-primary"
+            >
               {t("rent")}
             </Link>
             <Link href="/favorites" className="text-sm font-semibold text-ink hover:text-primary">
               {t("favorites")}
-            </Link>
-            <Link href="/landlords" className="text-sm font-semibold text-ink hover:text-primary">
-              {t("landlords")}
             </Link>
           </nav>
 

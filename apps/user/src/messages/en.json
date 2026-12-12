@@ -1,16 +1,17 @@
 {
   "meta": {
-    "title": "Jayla — rentals in Kazakhstan",
-    "description": "Find a home across Kazakhstan. Clear listings and direct owner contact."
+    "title": "Jayla — rent and sale in Kazakhstan",
+    "description": "Rent and buy homes across Kazakhstan. Clear listings and direct owner contact."
   },
   "nav": {
     "main": "Main navigation",
+    "sale": "Buy",
     "rent": "Rent",
     "favorites": "Favorites",
     "post": "Post a listing",
     "login": "Log in",
     "profile": "Profile",
-    "landlords": "For landlords",
+    "landlords": "For owners",
     "myListings": "My listings",
     "alerts": "Alerts",
     "settings": "Settings",
@@ -28,12 +29,13 @@
     "label": "Language"
   },
   "footer": {
-    "tagline": "A calm way to rent in Kazakhstan.",
+    "tagline": "Rent and buy homes in Kazakhstan — in one place.",
     "explore": "Explore",
+    "sale": "Buy",
     "rent": "Rent",
     "post": "Post a listing",
     "favorites": "Favorites",
-    "landlords": "For landlords",
+    "landlords": "For owners",
     "pricing": "Pricing",
     "company": "Company",
     "about": "About",
@@ -48,7 +50,10 @@
   "home": {
     "eyebrow": "Kazakhstan · 2 400+ listings",
     "headline": "Find your home in Kazakhstan",
-    "subtitle": "Clean listings, clear prices, and direct contact with owners.",
+    "subtitle": "Rent or buy — clean listings and direct owner contact.",
+    "dealType": "Type",
+    "dealRent": "Rent",
+    "dealSale": "Buy",
     "where": "Where",
     "district": "District",
     "anyDistrict": "Any district",
@@ -73,7 +78,7 @@
     "mobileSearchTitle": "Where do you want to move?",
     "mobileSearchHint": "City · Rooms · Price",
     "popularCities": "Popular cities",
-    "searchSheetTitle": "Search rentals",
+    "searchSheetTitle": "Search homes",
     "fresh": "Fresh listings",
     "popularDistricts": "Popular districts",
     "listingCount": "{count} listings",
@@ -121,8 +126,8 @@
       "card3Meta": "Near LRT"
     },
     "landlord": {
-      "title": "Own an apartment? Post it in 5 minutes",
-      "body": "Reach renters across Kazakhstan with photos and clear pricing.",
+      "title": "Selling or renting out? Post it in 5 minutes",
+      "body": "Reach buyers and renters across Kazakhstan with photos and clear pricing.",
       "cta": "Post a listing"
     }
   },
@@ -230,9 +235,11 @@
     }
   },
   "search": {
-    "metaTitle": "Apartments for rent in Kazakhstan",
-    "metaDescription": "Filter Kazakhstan rentals by city, district, rooms and price.",
-    "title": "Apartments for rent in Kazakhstan",
+    "metaTitle": "Apartments for rent and sale in Kazakhstan",
+    "metaDescription": "Filter Kazakhstan rent and sale listings by city, district, rooms and price.",
+    "title": "Apartments in Kazakhstan",
+    "titleRent": "Apartments for rent in Kazakhstan",
+    "titleSale": "Apartments for sale in Kazakhstan",
     "count": "{count} listings",
     "filters": "Filters",
     "district": "District",
@@ -272,7 +279,8 @@
   },
   "detail": {
     "rent": "Rent",
-    "ogDescription": "Apartment for rent in Kazakhstan on Jayla",
+    "sale": "Sale",
+    "ogDescription": "Apartment in Kazakhstan on Jayla — rent and sale",
     "showAll": "Show all {count} photos",
     "galleryDescription": "Listing photo gallery",
     "rooms": "Rooms",
@@ -474,8 +482,8 @@
     "accountDeleted": "Account deleted"
   },
   "landlords": {
-    "title": "For landlords",
-    "intro": "Jayla helps owners reach serious renters in Kazakhstan without spam calls.",
+    "title": "For owners",
+    "intro": "Jayla helps owners reach serious buyers and renters in Kazakhstan without spam calls.",
     "b1": "Verified listing badge builds trust",
     "b2": "Direct Telegram and phone contact",
     "b3": "Clear pricing and payment receipt flow",
@@ -562,14 +570,14 @@
   },
   "about": {
     "title": "About Jayla",
-    "p1": "Jayla is a rental marketplace built for Kazakhstan — calm, photo-first and mobile.",
+    "p1": "Jayla is a marketplace for renting and selling homes in Kazakhstan — calm, photo-first and mobile.",
     "p2": "We focus on verified listings, direct owner contact and clear pricing.",
     "p3": "The product is local-first: Russian content, Kazakh and English interface."
   },
   "terms": {
     "title": "Terms of use",
     "h1": "1. Service",
-    "p1": "Jayla provides a platform to publish and discover rental listings in Kazakhstan. We are not a party to rental contracts between users.",
+    "p1": "Jayla provides a platform to publish and discover rent and sale listings in Kazakhstan. We are not a party to deals between users.",
     "h2": "2. Accounts",
     "p2": "You are responsible for account security and for accurate profile information.",
     "h3": "3. Listings",

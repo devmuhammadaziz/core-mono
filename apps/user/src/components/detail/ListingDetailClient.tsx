@@ -165,8 +165,11 @@ export function ListingDetailClient({ listing, similar }: Props) {
           Jayla
         </Link>
         {" / "}
-        <Link href="/listings" className="hover:text-primary">
-          {t("rent")}
+        <Link
+          href={`/listings?dealType=${listing.dealType}`}
+          className="hover:text-primary"
+        >
+          {listing.dealType === "sale" ? t("sale") : t("rent")}
         </Link>
         {" / "}
         <span className="text-ink">{tl(`districts.${listing.district}`)}</span>
@@ -357,11 +360,19 @@ export function ListingDetailClient({ listing, similar }: Props) {
           <div className="sticky top-24 space-y-4 rounded-[20px] bg-surface p-5 shadow-[var(--shadow-float)]">
             <p className="text-3xl font-bold tabular-nums text-ink">
               {formatPrice(listing.price)}
-              <span className="ml-1 text-base font-medium text-muted">{tl("perMonth")}</span>
+              {listing.dealType === "rent" ? (
+                <span className="ml-1 text-base font-medium text-muted">{tl("perMonth")}</span>
+              ) : null}
             </p>
-            <p className="text-sm text-muted">
-              {t("deposit")}: {formatPrice(listing.deposit)}
-            </p>
+            {listing.dealType === "rent" && listing.deposit > 0 ? (
+              <p className="text-sm text-muted">
+                {t("deposit")}: {formatPrice(listing.deposit)}
+              </p>
+            ) : (
+              <p className="text-sm font-semibold text-primary">
+                {listing.dealType === "sale" ? t("sale") : t("rent")}
+              </p>
+            )}
             {phone ? (
               <p className="rounded-[12px] bg-canvas px-3 py-3 text-lg font-semibold text-ink">
                 {formatPhone(phone)}

@@ -5,6 +5,7 @@ import { ArrowDown2, CloseCircle, SearchStatus, Setting4, Sort } from "iconsax-r
 import { useTranslations } from "next-intl";
 import type {
   CityId,
+  DealType,
   District,
   ListingCardDTO,
   ListingSearchParams,
@@ -51,9 +52,8 @@ import { getListings } from "@/lib/mock-db";
 import {
   CITIES,
   DISTRICTS_BY_CITY,
-  PRICE_MAX,
-  PRICE_MIN,
   SHOW_VERIFIED_BADGE,
+  priceBoundsForDeal,
 } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
@@ -145,8 +145,10 @@ export function SearchResultsClient({
   const selectedCities = asArray(draft.city) as CityId[];
   const selectedDistricts = asArray(draft.district) as District[];
   const selectedRooms = asArray(draft.rooms) as RoomCount[];
-  const priceMin = draft.priceMin ?? PRICE_MIN;
-  const priceMax = draft.priceMax ?? PRICE_MAX;
+  const dealType: DealType = draft.dealType ?? filters.dealType ?? "rent";
+  const bounds = priceBoundsForDeal(dealType);
+  const priceMin = draft.priceMin ?? bounds.min;
+  const priceMax = draft.priceMax ?? bounds.max;
 
   const districtChoices = useMemo(() => {
     const cities = selectedCities.length ? selectedCities : [...CITIES];
@@ -177,6 +179,18 @@ export function SearchResultsClient({
 
   const activeChips = useMemo(() => {
     const chips: { key: string; label: string; clear: () => ListingSearchParams }[] = [];
+    if (filters.dealType) {
+      chips.push({
+        key: "deal",
+        label: filters.dealType === "sale" ? th("dealSale") : th("dealRent"),
+        clear: () => ({
+          ...filters,
+          dealType: undefined,
+          priceMin: undefined,
+          priceMax: undefined,
+        }),
+      });
+    }
     if (filters.q) {
       chips.push({ key: "q", label: filters.q, clear: () => ({ ...filters, q: undefined }) });
     }
@@ -211,9 +225,10 @@ export function SearchResultsClient({
       });
     }
     if (filters.priceMin || filters.priceMax) {
+      const chipBounds = priceBoundsForDeal(filters.dealType ?? "rent");
       chips.push({
         key: "price",
-        label: `${formatPrice(filters.priceMin ?? PRICE_MIN)} – ${formatPrice(filters.priceMax ?? PRICE_MAX)}`,
+        label: `${formatPrice(filters.priceMin ?? chipBounds.min)} – ${formatPrice(filters.priceMax ?? chipBounds.max)}`,
         clear: () => ({ ...filters, priceMin: undefined, priceMax: undefined }),
       });
     }
@@ -225,7 +240,7 @@ export function SearchResultsClient({
     if (filters.isNew)
       chips.push({ key: "isNew", label: t("newOnly"), clear: () => ({ ...filters, isNew: undefined }) });
     return chips;
-  }, [filters, t, td]);
+  }, [filters, t, td, th]);
 
   function navigate(next: ListingSearchParams) {
     setFilters(next);
@@ -429,6 +444,46 @@ export function SearchResultsClient({
       >
         <div className="flex items-center gap-2">
           <div className="edge-fade-x-end no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5">
+            <Popover>
+              <PopoverTrigger asChild>
+                <FilterPill active={Boolean(filters.dealType)}>
+                  {filters.dealType === "sale"
+                    ? th("dealSale")
+                    : filters.dealType === "rent"
+                      ? th("dealRent")
+                      : th("dealType")}
+                </FilterPill>
+              </PopoverTrigger>
+              <PopoverContent className="min-w-[220px]" align="start" collisionPadding={16}>
+                <ToggleGroup
+                  type="single"
+                  variant="pills"
+                  value={dealType}
+                  onValueChange={(v) => {
+                    if (v !== "rent" && v !== "sale") return;
+                    const nextBounds = priceBoundsForDeal(v);
+                    const next = {
+                      ...filters,
+                      dealType: v as DealType,
+                      priceMin: undefined,
+                      priceMax: undefined,
+                    };
+                    setDraft({
+                      ...next,
+                      priceMin: nextBounds.min,
+                      priceMax: nextBounds.max,
+                    });
+                    navigate(next);
+                  }}
+                  options={[
+                    { value: "rent", label: th("dealRent") },
+                    { value: "sale", label: th("dealSale") },
+                  ]}
+                  aria-label={th("dealType")}
+                />
+              </PopoverContent>
+            </Popover>
+
             <Popover
               open={cityOpen}
               onOpenChange={(open) => {
@@ -536,13 +591,14 @@ export function SearchResultsClient({
               </PopoverTrigger>
               <PopoverContent className="w-[360px]" align="start" collisionPadding={16}>
                 <PriceRangePicker
+                  dealType={dealType}
                   priceMin={priceMin}
                   priceMax={priceMax}
                   onChange={({ priceMin: min, priceMax: max }) =>
                     setDraft({
                       ...draft,
-                      priceMin: min > PRICE_MIN ? min : undefined,
-                      priceMax: max < PRICE_MAX ? max : undefined,
+                      priceMin: min > bounds.min ? min : undefined,
+                      priceMax: max < bounds.max ? max : undefined,
                     })
                   }
                 />
@@ -635,7 +691,11 @@ export function SearchResultsClient({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-bold tracking-[-0.02em] text-ink md:text-[28px]">
-            {t("title")}
+            {filters.dealType === "sale"
+              ? t("titleSale")
+              : filters.dealType === "rent"
+                ? t("titleRent")
+                : t("title")}
           </h1>
           <p className="text-sm text-muted">{t("count", { count: total })}</p>
         </div>

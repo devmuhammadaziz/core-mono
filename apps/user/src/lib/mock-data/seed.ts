@@ -3,6 +3,7 @@ import type {
   ApplianceKey,
   BuildingStructure,
   ConditionLevel,
+  DealType,
   District,
   FurnishLevel,
   Listing,
@@ -79,7 +80,7 @@ const DETAILS = [
   "Кладовая и гардеробная помогают держать вещи в порядке.",
 ];
 
-const CLOSERS = [
+const RENT_CLOSERS = [
   "Возможна долгосрочная аренда от 6 месяцев, залог обсуждается.",
   "Показы по записи — отвечаю быстро в Telegram и по телефону.",
   "Документы и договор готовы, можно заехать в ближайшие дни.",
@@ -90,6 +91,17 @@ const CLOSERS = [
   "Готов показать онлайн или лично в удобное для вас время.",
   "Сдаётся только платёжеспособным арендаторам с договором.",
   "Пишите, если нужен короткий видеообзор комнат.",
+];
+
+const SALE_CLOSERS = [
+  "Продажа от собственника, чистая история, готовы к сделке.",
+  "Документы в порядке, можно оформить ипотеку в банках РК.",
+  "Торг уместен при быстром выходе на сделку.",
+  "Показы по записи — отвечаю в Telegram и по телефону.",
+  "Ипотека и рассрочка обсуждаются с покупателем.",
+  "Квартира свободна, передача ключей после оплаты.",
+  "Юридическое сопровождение сделки при необходимости.",
+  "Пишите за коротким видеообзором и планировкой.",
 ];
 
 const AMENITIES: AmenityKey[] = [
@@ -132,12 +144,12 @@ function roomWord(rooms: RoomCount): string {
   return "4-комнатная квартира";
 }
 
-function buildDescription(rng: () => number): string {
+function buildDescription(rng: () => number, dealType: DealType): string {
   const p1 = pick(rng, OPENERS);
   const d1 = pick(rng, DETAILS);
   const d2 = pick(rng, DETAILS.filter((x) => x !== d1));
   const d3 = pick(rng, DETAILS.filter((x) => x !== d1 && x !== d2));
-  const closer = pick(rng, CLOSERS);
+  const closer = pick(rng, dealType === "sale" ? SALE_CLOSERS : RENT_CLOSERS);
   return `${p1}\n\n${d1} ${d2} ${d3}\n\n${closer}`;
 }
 
@@ -161,8 +173,16 @@ function generateListings(): Listing[] {
         lng: 71.45,
         rate: 4000,
       };
+      const dealType: DealType = rng() < 0.42 ? "sale" : "rent";
       const rate = center.rate * (0.9 + rng() * 0.25);
-      const price = Math.min(700_000, Math.max(130_000, roundTo(area * rate, 5_000)));
+      const rentPrice = Math.min(700_000, Math.max(130_000, roundTo(area * rate, 5_000)));
+      // Sale: ~₽/₸ market-ish for Astana flats — roughly 350k–650k ₸ per m²
+      const salePerM2 = roundTo(350_000 + rng() * 300_000, 5_000);
+      const salePrice = Math.min(
+        120_000_000,
+        Math.max(12_000_000, roundTo(area * salePerM2, 500_000))
+      );
+      const price = dealType === "sale" ? salePrice : rentPrice;
       const complex = pick(rng, COMPLEXES);
       const street = pick(rng, STREETS);
       const house = randInt(rng, 1, 68);
@@ -183,9 +203,10 @@ function generateListings(): Listing[] {
       const listing: Listing = {
         id: `jl-${seq}`,
         title: `${roomWord(rooms)}, ЖК ${complex}, ${area}\u00a0м²`,
-        description: buildDescription(rng),
+        description: buildDescription(rng, dealType),
+        dealType,
         price,
-        deposit: price,
+        deposit: dealType === "sale" ? 0 : rentPrice,
         city: "astana",
         district,
         complex,
@@ -204,10 +225,10 @@ function generateListings(): Listing[] {
         furnished,
         appliances,
         amenities,
-        petsAllowed: rng() < 0.35,
+        petsAllowed: dealType === "sale" ? false : rng() < 0.35,
         childrenAllowed: rng() < 0.75,
-        utilitiesIncluded: rng() < 0.2,
-        minTermMonths: pick(rng, [6, 6, 12, 12]),
+        utilitiesIncluded: dealType === "sale" ? false : rng() < 0.2,
+        minTermMonths: dealType === "sale" ? 0 : pick(rng, [6, 6, 12, 12]),
         availableFrom: new Date(now + randInt(rng, 0, 14) * 86_400_000).toISOString().slice(0, 10),
         nearMetro,
         photos,
@@ -248,6 +269,7 @@ export function toCard(listing: Listing): ListingCardDTO {
   return {
     id: listing.id,
     title: listing.title,
+    dealType: listing.dealType,
     price: listing.price,
     city: listing.city,
     district: listing.district,

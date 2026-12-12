@@ -1,4 +1,4 @@
-import type { CityId, District, PricingPlan, RoomCount } from "@core/shared-types";
+import type { CityId, DealType, District, PricingPlan, RoomCount } from "@core/shared-types";
 import {
   CITIES,
   DEFAULT_CITY,
@@ -41,11 +41,37 @@ export const COMPLEXES = [
   "Premier Hall",
 ] as const;
 
+/** Rent defaults kept for callers that do not pass deal type yet */
 export const PRICE_MIN = 100_000;
 export const PRICE_MAX = 700_000;
 export const PRICE_STEP = 5_000;
-
 export const PRICE_PRESETS = [200_000, 300_000, 400_000] as const;
+
+export type PriceBounds = {
+  min: number;
+  max: number;
+  step: number;
+  presets: readonly number[];
+};
+
+export const RENT_PRICE: PriceBounds = {
+  min: 100_000,
+  max: 700_000,
+  step: 5_000,
+  presets: [200_000, 300_000, 400_000],
+};
+
+/** Sale prices in ₸ (full listing price, not monthly) */
+export const SALE_PRICE: PriceBounds = {
+  min: 10_000_000,
+  max: 120_000_000,
+  step: 500_000,
+  presets: [25_000_000, 40_000_000, 60_000_000],
+};
+
+export function priceBoundsForDeal(dealType: DealType = "rent"): PriceBounds {
+  return dealType === "sale" ? SALE_PRICE : RENT_PRICE;
+}
 
 export const LOCALE_LABELS: Record<(typeof LOCALES)[number], string> = {
   ru: "Русский",

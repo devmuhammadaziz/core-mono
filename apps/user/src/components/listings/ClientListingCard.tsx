@@ -55,7 +55,9 @@ export function ClientListingCard({ listing, priority, className }: Props) {
         <div className="space-y-1">
           <p className="text-lg font-bold tabular-nums text-ink">
             {formatPrice(listing.price)}
-            <span className="ml-1 text-sm font-medium text-muted">{t("perMonth")}</span>
+            {listing.dealType === "rent" ? (
+              <span className="ml-1 text-sm font-medium text-muted">{t("perMonth")}</span>
+            ) : null}
           </p>
           <p className="text-sm font-medium text-ink">{facts}</p>
           <p className="flex items-center gap-1 truncate text-sm text-muted">

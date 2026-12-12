@@ -114,6 +114,9 @@ export function districtsForCity(city: CityId): readonly District[] {
 
 export type RoomCount = 0 | 1 | 2 | 3 | 4;
 
+/** Rent monthly vs buy/sell full price */
+export type DealType = "rent" | "sale";
+
 export type BuildingStructure = "monolith" | "brick" | "panel";
 
 export type FurnishLevel = "full" | "partial" | "none";
@@ -213,6 +216,7 @@ export interface Listing {
   id: string;
   title: string;
   description: string;
+  dealType: DealType;
   price: number;
   deposit: number;
   city: CityId;
@@ -257,6 +261,7 @@ export interface Listing {
 export interface ListingCardDTO {
   id: string;
   title: string;
+  dealType: DealType;
   price: number;
   city: CityId;
   district: District;
@@ -303,6 +308,7 @@ export type ListingSort =
 
 export interface ListingSearchParams {
   q?: string;
+  dealType?: DealType;
   city?: CityId | CityId[];
   district?: District | District[];
   rooms?: RoomCount | RoomCount[];
@@ -358,6 +364,7 @@ export interface PricingPlan {
 }
 
 export interface CreateListingDraft {
+  dealType?: DealType;
   city: CityId;
   district: District;
   address: string;
@@ -392,8 +399,6 @@ export interface CreateListingDraft {
 }
 
 // --- Telegram bot marketplace ---
-
-export type DealType = "rent" | "sale";
 
 export type BotPropertyType =
   | "apartment"

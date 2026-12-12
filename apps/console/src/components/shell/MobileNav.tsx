@@ -4,9 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Drawer } from "vaul";
-import { Home2, Menu } from "iconsax-react";
+import { Menu } from "iconsax-react";
 import { cn } from "@/lib/cn";
 import { isNavActive, NAV_GROUPS } from "@/lib/nav";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -20,9 +21,9 @@ export function MobileNav() {
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-[70] bg-ink/40" />
         <Drawer.Content className="fixed inset-y-0 left-0 z-[70] flex w-[min(100%,280px)] flex-col bg-surface outline-none" aria-describedby={undefined}>
-          <div className="flex h-16 items-center gap-2 px-4">
-            <Home2 size={24} variant="Bold" color="currentColor" className="text-primary" />
-            <Drawer.Title className="text-lg font-extrabold text-ink">Jayla</Drawer.Title>
+          <div className="flex h-16 items-center px-4">
+            <Drawer.Title className="sr-only">Jayla</Drawer.Title>
+            <BrandLogo variant="dark" className="h-8" />
           </div>
           <Drawer.Description className="sr-only">Console navigation</Drawer.Description>
           <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-6">

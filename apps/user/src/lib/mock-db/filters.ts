@@ -13,6 +13,10 @@ export function filterListings(
 ): Listing[] {
   let items = listings.filter((item) => item.status === "ACTIVE");
 
+  if (params.dealType) {
+    items = items.filter((item) => item.dealType === params.dealType);
+  }
+
   const cities = asArray(params.city);
   if (cities.length) {
     items = items.filter((item) => cities.includes(item.city));

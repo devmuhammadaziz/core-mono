@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Home2, Lock1, ShieldTick } from "iconsax-react";
+import { Lock1, ShieldTick } from "iconsax-react";
 import { safeNextPath } from "@/lib/safe-next";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -10,14 +11,12 @@ type PageProps = { searchParams: Promise<{ next?: string }> };
 export default async function LoginPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const nextPath = safeNextPath(params.next);
-  const showDemoHint = process.env.NODE_ENV !== "production";
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <section className="relative hidden flex-col justify-between bg-hero-navy p-12 text-on-navy lg:flex">
-        <div className="flex items-center gap-2">
-          <Home2 size={24} variant="Bold" color="currentColor" />
-          <span className="text-xl font-extrabold">Jayla</span>
+        <div className="self-start">
+          <BrandLogo variant="white" priority className="h-10 md:h-11" />
         </div>
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-on-navy/70">Admin console</p>
@@ -33,18 +32,16 @@ export default async function LoginPage({ searchParams }: PageProps) {
             </li>
           </ul>
         </div>
-        <p className="text-sm text-on-navy/60">Asia/Almaty</p>
       </section>
       <section className="flex min-h-screen flex-col bg-canvas">
-        <div className="flex items-center gap-2 bg-hero-navy px-6 py-8 text-on-navy lg:hidden">
-          <Home2 size={24} variant="Bold" color="currentColor" />
-          <span className="text-xl font-extrabold">Jayla</span>
+        <div className="flex items-center bg-hero-navy px-6 py-8 text-on-navy lg:hidden">
+          <BrandLogo variant="white" priority className="h-9" />
         </div>
         <div className="flex flex-1 flex-col justify-center px-6 py-12">
           <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-surface p-6 md:p-8">
             <h1 className="text-2xl font-bold tracking-tight text-ink">Sign in</h1>
             <p className="mt-1 mb-6 text-sm text-muted">Use your Jayla admin account.</p>
-            <LoginForm nextPath={nextPath} showDemoHint={showDemoHint} />
+            <LoginForm nextPath={nextPath} />
           </div>
         </div>
       </section>

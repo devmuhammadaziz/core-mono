@@ -66,6 +66,7 @@ export async function getSimilarListings(
   const current = await getListingById(id);
   if (!current) return [];
   return filterListings(SEED_LISTINGS, {
+    dealType: current.dealType,
     city: current.city,
     district: current.district,
     sort: "newest",

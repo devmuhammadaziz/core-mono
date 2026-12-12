@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home2, SidebarLeft } from "iconsax-react";
+import { SidebarLeft } from "iconsax-react";
 import { cn } from "@/lib/cn";
 import { isNavActive, NAV_GROUPS } from "@/lib/nav";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
 
 const STORAGE_KEY = "console-sidebar-collapsed";
@@ -43,9 +44,12 @@ export function Sidebar() {
         collapsed ? "w-[72px]" : "w-[248px]",
       )}
     >
-      <Link href="/" className="flex h-16 items-center gap-2 px-4" aria-label="Jayla console home">
-        <Home2 size={24} variant="Bold" color="currentColor" className="shrink-0 text-primary" />
-        {collapsed ? null : <span className="text-lg font-extrabold tracking-tight text-ink">Jayla</span>}
+      <Link href="/" className="flex h-16 items-center px-4" aria-label="Jayla console home">
+        {collapsed ? (
+          <BrandLogo markOnly />
+        ) : (
+          <BrandLogo variant="dark" className="h-8" />
+        )}
       </Link>
       <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-3">
         {NAV_GROUPS.map((group) => (

@@ -44,11 +44,15 @@ def _build_storage():
 
 
 async def run() -> None:
+    # Quiet by default — only warnings/errors. No heartbeat/jobs noise.
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.WARNING,
         format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
         stream=sys.stdout,
+        force=True,
     )
+    for noisy in ("httpx", "httpcore", "aiogram", "aiogram.event", "aiogram.dispatcher"):
+        logging.getLogger(noisy).setLevel(logging.ERROR)
 
     settings = get_settings()
     api = ApiClient(settings.api_base_url, settings.service_token)
@@ -81,7 +85,8 @@ async def run() -> None:
         asyncio.create_task(events_loop(api), name="events"),
         asyncio.create_task(jobs_loop(bot, api, settings), name="jobs"),
     ]
-    logger.info("Jayla Telegram bot polling started")
+    me = await bot.get_me()
+    print(f"Telegram bot @{me.username} running successfully", flush=True)
     try:
         await dp.start_polling(bot, api=api, settings=settings)
     finally:

@@ -11,7 +11,7 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 const LOCK_MS = 15 * 60 * 1000;
 const RATE_MS = 60 * 1000;
 
-export function LoginForm({ nextPath, showDemoHint }: { nextPath: string; showDemoHint: boolean }) {
+export function LoginForm({ nextPath }: { nextPath: string }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +77,6 @@ export function LoginForm({ nextPath, showDemoHint }: { nextPath: string; showDe
       <Button type="submit" loading={loading} disabled={locked}>
         Sign in
       </Button>
-      {showDemoHint ? <p className="text-center text-sm text-muted">Demo login: admin / demo1234</p> : null}
     </form>
   );
 }

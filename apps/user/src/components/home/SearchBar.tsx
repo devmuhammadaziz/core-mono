@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Building4, Location, SearchNormal1 } from "iconsax-react";
 import { useTranslations } from "next-intl";
-import type { CityId, District, RoomCount } from "@core/shared-types";
+import type { CityId, DealType, District, RoomCount } from "@core/shared-types";
 import { useRouter } from "@/i18n/routing";
 import {
   Accordion,
@@ -22,15 +22,10 @@ import {
   DrawerTitle,
 } from "@/components/ui/Drawer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
+import { ToggleGroup } from "@/components/ui/ToggleGroup";
 import { PriceRangePicker } from "@/components/search/PriceRangePicker";
 import { RoomsPicker } from "@/components/search/RoomsPicker";
-import {
-  CITIES,
-  COMPLEXES,
-  DISTRICTS_BY_CITY,
-  PRICE_MAX,
-  PRICE_MIN,
-} from "@/lib/constants";
+import { CITIES, COMPLEXES, DISTRICTS_BY_CITY, priceBoundsForDeal } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import { SEED_LISTINGS } from "@/lib/mock-data";
 import { cn } from "@/lib/cn";
@@ -40,42 +35,61 @@ export function SearchBar({ className }: { className?: string }) {
   const t = useTranslations("home");
   const td = useTranslations("listing");
   const router = useRouter();
+  const [dealType, setDealType] = useState<DealType>("rent");
   const [city, setCity] = useState<CityId | "">("");
   const [district, setDistrict] = useState<District | "">("");
   const [complex, setComplex] = useState("");
   const [rooms, setRooms] = useState<RoomCount[]>([]);
-  const [priceMin, setPriceMin] = useState(PRICE_MIN);
-  const [priceMax, setPriceMax] = useState(PRICE_MAX);
+  const bounds = priceBoundsForDeal(dealType);
+  const [priceMin, setPriceMin] = useState(bounds.min);
+  const [priceMax, setPriceMax] = useState(bounds.max);
+  const [dealOpen, setDealOpen] = useState(false);
   const [whereOpen, setWhereOpen] = useState(false);
   const [roomsOpen, setRoomsOpen] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  function applyDealType(next: DealType) {
+    const nextBounds = priceBoundsForDeal(next);
+    setDealType(next);
+    setPriceMin(nextBounds.min);
+    setPriceMax(nextBounds.max);
+    setDealOpen(false);
+  }
+
   const cityCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const c of CITIES) map.set(c, 0);
     for (const listing of SEED_LISTINGS) {
+      if (listing.dealType !== dealType) continue;
       map.set(listing.city, (map.get(listing.city) ?? 0) + 1);
     }
     return map;
-  }, []);
+  }, [dealType]);
 
   const districtCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const listing of SEED_LISTINGS) {
+      if (listing.dealType !== dealType) continue;
       const key = `${listing.city}:${listing.district}`;
       map.set(key, (map.get(key) ?? 0) + 1);
     }
     return map;
-  }, []);
+  }, [dealType]);
 
   const complexCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const listing of SEED_LISTINGS) {
+      if (listing.dealType !== dealType) continue;
       map.set(listing.complex, (map.get(listing.complex) ?? 0) + 1);
     }
     return map;
-  }, []);
+  }, [dealType]);
+
+  const dealCount = useMemo(
+    () => SEED_LISTINGS.filter((l) => l.dealType === dealType).length,
+    [dealType]
+  );
 
   const whereItems = useMemo(
     () => [
@@ -84,7 +98,7 @@ export function SearchBar({ className }: { className?: string }) {
         label: t("anyCity"),
         group: t("citiesGroup"),
         icon: <Location size={20} color="currentColor" className="text-muted" />,
-        count: SEED_LISTINGS.length,
+        count: dealCount,
       },
       ...CITIES.map((value) => ({
         value: `city:${value}`,
@@ -110,7 +124,7 @@ export function SearchBar({ className }: { className?: string }) {
         count: complexCounts.get(name) ?? 0,
       })),
     ],
-    [cityCounts, complexCounts, districtCounts, t, td]
+    [cityCounts, complexCounts, dealCount, districtCounts, t, td]
   );
 
   const whereValue = complex
@@ -136,10 +150,12 @@ export function SearchBar({ className }: { className?: string }) {
           .map((r) => (r === 0 ? t("studio") : r === 4 ? "4+" : String(r)))
           .join(", ");
 
-  const priceTouched = priceMin > PRICE_MIN || priceMax < PRICE_MAX;
+  const priceTouched = priceMin > bounds.min || priceMax < bounds.max;
   const priceLabel = priceTouched
     ? `${formatPrice(priceMin)} – ${formatPrice(priceMax)}`
     : t("anyPrice");
+
+  const dealLabel = dealType === "sale" ? t("dealSale") : t("dealRent");
 
   function onWhereSelect(value: string) {
     if (!value) {
@@ -165,19 +181,33 @@ export function SearchBar({ className }: { className?: string }) {
 
   function submit() {
     const params = new URLSearchParams();
+    params.set("dealType", dealType);
     if (city) params.set("city", city);
     if (district) params.set("district", district);
     if (complex) params.set("q", complex);
     if (rooms.length) params.set("rooms", rooms.join(","));
-    if (priceMin > PRICE_MIN) params.set("priceMin", String(priceMin));
-    if (priceMax < PRICE_MAX) params.set("priceMax", String(priceMax));
-    const meta: Record<string, string | number> = {};
-    if (city) meta.city = city;
-    if (rooms.length) meta.rooms = rooms.length;
-    trackEvent("search", Object.keys(meta).length ? { meta } : undefined);
+    if (priceMin > bounds.min) params.set("priceMin", String(priceMin));
+    if (priceMax < bounds.max) params.set("priceMax", String(priceMax));
+    trackEvent("search", { meta: { dealType } });
     setMobileOpen(false);
     router.push(`/listings?${params.toString()}`);
   }
+
+  const dealPanel = (
+    <ToggleGroup
+      type="single"
+      variant="pills"
+      value={dealType}
+      onValueChange={(v) => {
+        if (v === "rent" || v === "sale") applyDealType(v);
+      }}
+      options={[
+        { value: "rent", label: t("dealRent") },
+        { value: "sale", label: t("dealSale") },
+      ]}
+      aria-label={t("dealType")}
+    />
+  );
 
   const wherePanel = (
     <Combobox
@@ -193,6 +223,7 @@ export function SearchBar({ className }: { className?: string }) {
 
   const pricePanel = (
     <PriceRangePicker
+      dealType={dealType}
       priceMin={priceMin}
       priceMax={priceMax}
       onChange={({ priceMin: min, priceMax: max }) => {
@@ -220,7 +251,7 @@ export function SearchBar({ className }: { className?: string }) {
             {t("mobileSearchTitle")}
           </span>
           <span className="block truncate text-xs text-muted">
-            {t("mobileSearchHint")}
+            {dealLabel} · {t("mobileSearchHint")}
           </span>
         </span>
       </button>
@@ -231,6 +262,26 @@ export function SearchBar({ className }: { className?: string }) {
           className
         )}
       >
+        <Popover open={dealOpen} onOpenChange={setDealOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className={cn(
+                "group flex min-w-[120px] shrink-0 flex-col justify-center rounded-full px-5 py-2 text-left hover:bg-canvas",
+                dealOpen && "bg-surface shadow-[var(--shadow-float)]"
+              )}
+            >
+              <span className="text-xs font-medium text-muted">{t("dealType")}</span>
+              <span className="truncate text-base font-semibold text-ink">{dealLabel}</span>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="min-w-[220px]" align="start">
+            {dealPanel}
+          </PopoverContent>
+        </Popover>
+
+        <div className="my-3 w-px bg-border" aria-hidden />
+
         <Popover open={whereOpen} onOpenChange={setWhereOpen}>
           <PopoverTrigger asChild>
             <button
@@ -306,7 +357,11 @@ export function SearchBar({ className }: { className?: string }) {
             <DrawerTitle>{t("searchSheetTitle")}</DrawerTitle>
           </DrawerHeader>
           <DrawerBody>
-            <Accordion type="multiple" defaultValue={["where", "rooms", "price"]}>
+            <Accordion type="multiple" defaultValue={["deal", "where", "rooms", "price"]}>
+              <AccordionItem value="deal">
+                <AccordionTrigger>{t("dealType")}</AccordionTrigger>
+                <AccordionContent>{dealPanel}</AccordionContent>
+              </AccordionItem>
               <AccordionItem value="where">
                 <AccordionTrigger>{t("where")}</AccordionTrigger>
                 <AccordionContent>{wherePanel}</AccordionContent>

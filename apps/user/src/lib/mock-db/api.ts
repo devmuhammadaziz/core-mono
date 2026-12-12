@@ -166,6 +166,7 @@ export async function createListing(draft: CreateListingDraft): Promise<Listing>
     id,
     title: draft.title,
     description: draft.description,
+    dealType: draft.dealType ?? "rent",
     price: draft.price,
     deposit: draft.deposit,
     city: draft.city,
