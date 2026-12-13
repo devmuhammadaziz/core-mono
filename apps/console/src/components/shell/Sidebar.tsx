@@ -44,11 +44,15 @@ export function Sidebar() {
         collapsed ? "w-[72px]" : "w-[248px]",
       )}
     >
-      <Link href="/" className="flex h-16 items-center px-4" aria-label="Jayla console home">
+      <Link
+        href="/"
+        className="flex h-16 shrink-0 items-center overflow-visible px-4 py-3"
+        aria-label="Jayla console home"
+      >
         {collapsed ? (
           <BrandLogo markOnly />
         ) : (
-          <BrandLogo variant="dark" className="h-8" />
+          <BrandLogo variant="dark" className="h-9" />
         )}
       </Link>
       <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-3">

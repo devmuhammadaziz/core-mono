@@ -23,7 +23,7 @@ export function MobileNav() {
         <Drawer.Content className="fixed inset-y-0 left-0 z-[70] flex w-[min(100%,280px)] flex-col bg-surface outline-none" aria-describedby={undefined}>
           <div className="flex h-16 items-center px-4">
             <Drawer.Title className="sr-only">Jayla</Drawer.Title>
-            <BrandLogo variant="dark" className="h-8" />
+            <BrandLogo variant="dark" className="h-9" />
           </div>
           <Drawer.Description className="sr-only">Console navigation</Drawer.Description>
           <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-6">

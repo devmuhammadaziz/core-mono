@@ -60,8 +60,8 @@ export function Header() {
             <Image
               src="/brand/jayla-logo.png"
               alt="Jayla"
-              width={224}
-              height={112}
+              width={256}
+              height={144}
               className="h-9 w-auto max-w-none object-contain object-left md:h-11"
               style={{ width: "auto" }}
               priority

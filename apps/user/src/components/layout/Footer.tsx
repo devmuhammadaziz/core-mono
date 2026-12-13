@@ -13,8 +13,8 @@ export async function Footer() {
             <Image
               src="/brand/jayla-logo.png"
               alt="Jayla"
-              width={224}
-              height={112}
+              width={256}
+              height={144}
               className="h-8 w-auto max-w-none object-contain object-left"
               style={{ width: "auto" }}
             />

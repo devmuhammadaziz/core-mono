@@ -9,9 +9,9 @@ type BrandLogoProps = {
   priority?: boolean;
 };
 
-/** Intrinsic wordmark size after transparent crop (≈2:1). */
-const LOGO_W = 224;
-const LOGO_H = 112;
+/** Intrinsic wordmark size (includes transparent pad). */
+const LOGO_W = 256;
+const LOGO_H = 144;
 
 export function BrandLogo({
   variant = "dark",
@@ -26,7 +26,7 @@ export function BrandLogo({
         alt="Jayla"
         width={28}
         height={28}
-        className={cn("size-7 shrink-0 self-start", className)}
+        className={cn("size-7 shrink-0", className)}
         priority={priority}
       />
     );
@@ -38,7 +38,7 @@ export function BrandLogo({
       alt="Jayla"
       width={LOGO_W}
       height={LOGO_H}
-      className={cn("h-8 w-auto max-w-none shrink-0 self-start object-contain object-left", className)}
+      className={cn("h-9 w-auto max-w-none shrink-0 object-contain object-left", className)}
       style={{ width: "auto" }}
       priority={priority}
     />
