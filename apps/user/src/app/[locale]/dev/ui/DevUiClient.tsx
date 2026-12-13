@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { SearchNormal1, Setting4 } from "iconsax-react";
-import { SEED_LISTINGS } from "@/lib/mock-data";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/Accordion";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -33,8 +32,32 @@ import { toast } from "@/components/ui/Toast";
 import { SearchBar } from "@/components/home/SearchBar";
 import { ClientListingCard } from "@/components/listings/ClientListingCard";
 import { GalleryLightbox } from "@/components/detail/GalleryLightbox";
-import { toCard } from "@/lib/mock-data";
+import { HERO_PHOTO } from "@/lib/city-photos";
+import type { ListingCardView } from "@/lib/listing-map";
 import { formatPrice } from "@/lib/format";
+
+const DEV_CARD: ListingCardView = {
+  id: "dev-ui-sample",
+  title: "UI sample",
+  dealType: "rent",
+  price: 250_000,
+  city: "astana",
+  district: "esil",
+  address: "Sample street 1",
+  complex: "",
+  rooms: 2,
+  area: 54,
+  floor: 5,
+  floorsTotal: 12,
+  coverPhoto: HERO_PHOTO,
+  photoCount: 3,
+  verified: true,
+  furnished: "full",
+  petsAllowed: true,
+  isNew: true,
+  createdAt: new Date().toISOString(),
+  publishedAt: new Date().toISOString(),
+};
 
 function Section({
   title,
@@ -71,8 +94,8 @@ export function DevUiClient() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
 
-  const sample = SEED_LISTINGS[0]!;
-  const card = toCard(sample);
+  const card = DEV_CARD;
+  const galleryPhotos = [HERO_PHOTO, HERO_PHOTO, HERO_PHOTO];
 
   const controls = (
     <>
@@ -291,11 +314,11 @@ export function DevUiClient() {
         <GalleryLightbox
           open={galleryOpen}
           onOpenChange={setGalleryOpen}
-          photos={sample.photos}
+          photos={galleryPhotos}
           index={galleryIndex}
           onIndexChange={setGalleryIndex}
-          listingId={sample.id}
-          title={sample.title}
+          listingId={card.id}
+          title={card.title}
           onShare={() => toast.success("Shared")}
         />
       </Section>

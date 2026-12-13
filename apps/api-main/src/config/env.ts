@@ -70,12 +70,22 @@ const envSchema = z.object({
   ),
   DAILY_POST_LIMIT: intWithDefault(5, 1, 100),
   MAX_PENDING_PER_USER: intWithDefault(3, 1, 50),
+  USER_JWT_SECRET: z.preprocess(blankToUndefined, z.string().trim().min(SECRET_MIN).max(512).optional()),
+  GOOGLE_CLIENT_ID: z.preprocess(blankToUndefined, z.string().trim().min(8).max(256).optional()),
+  GOOGLE_CLIENT_SECRET: z.preprocess(blankToUndefined, z.string().trim().min(8).max(256).optional()),
+  GOOGLE_REDIRECT_URI: z.preprocess(
+    blankToUndefined,
+    z.string().url().max(400).default("http://localhost:8000/auth/google/callback"),
+  ),
+  BOT_USERNAME: z.preprocess(blankToUndefined, z.string().trim().min(3).max(64).default("jaylakz_bot")),
+  ADMIN_CHAT_ID: z.preprocess(blankToUndefined, z.string().trim().max(64).optional()),
 });
 
 export type AppEnv = {
   PORT: number;
   MONGODB_URI: string;
   JWT_SECRET: string;
+  USER_JWT_SECRET: string;
   NODE_ENV: "development" | "test" | "production";
   CORS_ORIGINS: string;
   corsOrigins: readonly string[];
@@ -86,6 +96,11 @@ export type AppEnv = {
   CONSOLE_ORIGIN: string;
   DAILY_POST_LIMIT: number;
   MAX_PENDING_PER_USER: number;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_REDIRECT_URI: string;
+  BOT_USERNAME: string;
+  ADMIN_CHAT_ID?: string;
 };
 
 function uniqueOrigins(values: readonly string[]): string[] {
@@ -135,6 +150,7 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppEnv {
     PORT: data.PORT,
     MONGODB_URI: data.MONGODB_URI,
     JWT_SECRET: data.JWT_SECRET,
+    USER_JWT_SECRET: data.USER_JWT_SECRET ?? data.JWT_SECRET,
     NODE_ENV: data.NODE_ENV,
     CORS_ORIGINS: data.CORS_ORIGINS,
     corsOrigins,
@@ -145,6 +161,14 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppEnv {
     CONSOLE_ORIGIN: data.CONSOLE_ORIGIN.replace(/\/$/, ""),
     DAILY_POST_LIMIT: data.DAILY_POST_LIMIT,
     MAX_PENDING_PER_USER: data.MAX_PENDING_PER_USER,
+    ...(data.GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_ID: data.GOOGLE_CLIENT_ID } : {}),
+    ...(data.GOOGLE_CLIENT_SECRET ? { GOOGLE_CLIENT_SECRET: data.GOOGLE_CLIENT_SECRET } : {}),
+    GOOGLE_REDIRECT_URI: data.GOOGLE_REDIRECT_URI.replace(/\/$/, "").replace(
+      /\/callback$/,
+      "/callback",
+    ),
+    BOT_USERNAME: data.BOT_USERNAME.replace(/^@/, ""),
+    ...(data.ADMIN_CHAT_ID ? { ADMIN_CHAT_ID: data.ADMIN_CHAT_ID } : {}),
   });
 }
 

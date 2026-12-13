@@ -4,11 +4,11 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
-import { signInWithTelegram } from "@/lib/mock-db";
+import { startTelegram, type TelegramStart } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 
 type TelegramButtonProps = {
-  onSuccess?: () => void;
+  onStarted: (started: TelegramStart) => void;
   className?: string;
   label?: string;
   variant?: "primary" | "secondary" | "ink" | "ghost";
@@ -23,7 +23,7 @@ function TelegramMark() {
 }
 
 export function TelegramButton({
-  onSuccess,
+  onStarted,
   className,
   label,
   variant = "secondary",
@@ -34,9 +34,11 @@ export function TelegramButton({
   async function handleClick() {
     setLoading(true);
     try {
-      await signInWithTelegram();
-      toast.success(t("welcome"));
-      onSuccess?.();
+      const started = await startTelegram();
+      window.open(started.deepLink, "_blank", "noopener,noreferrer");
+      onStarted(started);
+    } catch {
+      toast.error(t("errors.generic"));
     } finally {
       setLoading(false);
     }
@@ -48,7 +50,7 @@ export function TelegramButton({
       variant={variant}
       className={cn("w-full", className)}
       loading={loading}
-      onClick={handleClick}
+      onClick={() => void handleClick()}
     >
       <TelegramMark />
       {label ?? t("continueTelegram")}

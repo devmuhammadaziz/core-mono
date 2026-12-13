@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps) {
   const t = await getTranslations({ locale, namespace: "detail" });
   return {
     title: listing.title,
-    description: listing.description.slice(0, 160),
+    description: (listing.description || t("ogDescription")).slice(0, 160),
     alternates: {
       canonical: `${SITE_URL}/${locale}/listings/${id}`,
       languages: {
@@ -27,10 +27,12 @@ export async function generateMetadata({ params }: PageProps) {
     openGraph: {
       title: listing.title,
       description: t("ogDescription"),
-      images: [listing.photos[0]!],
+      images: listing.photos[0] ? [listing.photos[0]] : [],
     },
   };
 }
+
+export const revalidate = 60;
 
 export default async function ListingDetailPage({ params }: PageProps) {
   const { locale, id } = await params;
@@ -50,12 +52,16 @@ export default async function ListingDetailPage({ params }: PageProps) {
       addressRegion: "Kazakhstan",
       streetAddress: listing.address,
     },
-    floorSize: {
-      "@type": "QuantitativeValue",
-      value: listing.area,
-      unitCode: "MTK",
-    },
-    numberOfRooms: listing.rooms || 1,
+    ...(listing.area
+      ? {
+          floorSize: {
+            "@type": "QuantitativeValue",
+            value: listing.area,
+            unitCode: "MTK",
+          },
+        }
+      : {}),
+    ...(listing.rooms ? { numberOfRooms: listing.rooms } : {}),
     photo: listing.photos,
     offers: {
       "@type": "Offer",

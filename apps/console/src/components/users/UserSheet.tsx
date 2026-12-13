@@ -17,8 +17,11 @@ import { readEntity } from "@/lib/readers";
 export function displayName(user: TelegramUserDTO): string {
   const parts = [user.firstName, user.lastName].filter(Boolean);
   if (parts.length > 0) return parts.join(" ");
+  if (user.name) return user.name;
   if (user.username) return `@${user.username}`;
-  return `ID ${user.telegramId}`;
+  if (user.email) return user.email;
+  if (typeof user.telegramId === "number") return `TG ${user.telegramId}`;
+  return user.id;
 }
 
 export function UserSheet({
@@ -76,10 +79,18 @@ export function UserSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent title={displayName(user)} description="Account details, phone reveal, block, and a direct Telegram note.">
+      <SheetContent title={displayName(user)} description="Account details, phone reveal, block, and Telegram note when linked.">
         <div className="flex flex-col gap-4 text-sm">
-          <p className="text-muted">Telegram {user.telegramId}{user.username ? ` · @${user.username}` : ""}</p>
-          <p className="text-muted">{user.language === "kk" ? "Kazakh" : "Russian"} · {user.listingsCount} listings</p>
+          <p className="text-muted">
+            Source {user.source === "google" ? "Google" : user.source === "telegram" ? "Telegram" : "Web"}
+            {user.googleLinked ? " · Google linked" : ""}
+            {typeof user.telegramId === "number" ? ` · TG ${user.telegramId}` : ""}
+            {user.username ? ` · @${user.username}` : ""}
+            {user.email ? ` · ${user.email}` : ""}
+          </p>
+          <p className="text-muted">
+            {user.language === "kk" ? "Kazakh" : user.language === "en" ? "English" : "Russian"} · {user.listingsCount} listings
+          </p>
           <p className="text-muted">Registered {formatDateTime(user.registeredAt ?? user.createdAt)}</p>
           <p className="text-muted">Last seen {formatDateTime(user.lastSeenAt)}</p>
           {user.isBlocked ? <Badge tone="danger">Blocked</Badge> : <Badge tone="success">Active</Badge>}
@@ -92,10 +103,16 @@ export function UserSheet({
           <Button className="self-start" size="sm" variant={user.isBlocked ? "secondary" : "danger"} onClick={() => setConfirm(true)}>
             {user.isBlocked ? "Unblock" : "Block"}
           </Button>
-          <Textarea label="Notification" value={message} maxLength={1000} onChange={(event) => setMessage(event.target.value)} placeholder="Message sent through the bot" />
-          <Button className="self-start" size="sm" disabled={message.trim().length === 0} loading={busy === "notify"} onClick={() => void notify()}>
-            Send notification
-          </Button>
+          {typeof user.telegramId === "number" ? (
+            <>
+              <Textarea label="Notification" value={message} maxLength={1000} onChange={(event) => setMessage(event.target.value)} placeholder="Message sent through the bot" />
+              <Button className="self-start" size="sm" disabled={message.trim().length === 0} loading={busy === "notify"} onClick={() => void notify()}>
+                Send notification
+              </Button>
+            </>
+          ) : (
+            <p className="text-sm text-muted">Telegram notifications need a linked Telegram account.</p>
+          )}
         </div>
         <ConfirmDialog
           open={confirm}

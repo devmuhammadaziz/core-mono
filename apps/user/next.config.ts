@@ -12,12 +12,36 @@ function apiOrigin(): string {
   }
 }
 
+function apiImagePattern() {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000");
+    return {
+      protocol: url.protocol.replace(":", "") as "http" | "https",
+      hostname: url.hostname,
+      ...(url.port ? { port: url.port } : {}),
+      pathname: "/**",
+    };
+  } catch {
+    return { protocol: "http" as const, hostname: "localhost", port: "8000", pathname: "/**" };
+  }
+}
+
 const nextConfig: NextConfig = {
-  transpilePackages: ["@core/shared-types"],
+  transpilePackages: ["@core/shared-types", "@core/listing-flow"],
   // Keep the Next.js "N" badge off CTAs / drawers in local UI review
   devIndicators: false,
+  // iconsax-react ships ~2000 icon modules via a barrel — without this, every route
+  // pulls a huge graph (multi-second compiles and fat client JS).
+  experimental: {
+    optimizePackageImports: ["iconsax-react"],
+  },
   images: {
     formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      apiImagePattern(),
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      { protocol: "https", hostname: "**.googleusercontent.com" },
+    ],
   },
   async headers() {
     return [
@@ -30,7 +54,7 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob:",
+              `img-src 'self' data: blob: ${apiOrigin()}`,
               "font-src 'self' data:",
               `connect-src 'self' ${apiOrigin()}`,
               "frame-src https://www.openstreetmap.org",

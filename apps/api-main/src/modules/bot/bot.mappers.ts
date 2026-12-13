@@ -16,23 +16,25 @@ function iso(date: Date | undefined | null): string | undefined {
 }
 
 export function toTelegramUserDTO(user: UserDocument): TelegramUserDTO {
-  if (user.telegramId == null) {
-    throw new Error("User is not a Telegram user");
-  }
-
+  const language = user.language === "kk" || user.language === "en" ? user.language : "ru";
+  const source =
+    user.source === "telegram" || user.source === "google" ? user.source : "web";
   return {
     id: String(user._id),
-    telegramId: user.telegramId,
+    ...(typeof user.telegramId === "number" ? { telegramId: user.telegramId } : {}),
     username: user.username ?? undefined,
     firstName: user.firstName ?? undefined,
     lastName: user.lastName ?? undefined,
+    name: user.name ?? undefined,
+    email: user.email ?? undefined,
     phone: user.phone ?? undefined,
     phoneVerified: user.phoneVerified ?? false,
-    language: user.language ?? "ru",
-    source: user.source === "telegram" ? "telegram" : "web",
+    language,
+    source,
     role: user.role,
     isBlocked: user.isBlocked ?? false,
     listingsCount: user.listingsCount ?? 0,
+    googleLinked: Boolean(user.googleId),
     lastSeenAt: iso(user.lastSeenAt),
     registeredAt: iso(user.registeredAt),
     createdAt: iso(user.createdAt) ?? new Date().toISOString(),
@@ -41,7 +43,7 @@ export function toTelegramUserDTO(user: UserDocument): TelegramUserDTO {
 
 function mapPhotos(photos: BotListingDocument["photos"]): BotPhoto[] {
   return photos.map((photo) => ({
-    tgFileId: photo.tgFileId,
+    ...(photo.tgFileId ? { tgFileId: photo.tgFileId } : {}),
     tgFileUniqueId: photo.tgFileUniqueId,
     width: photo.width ?? undefined,
     height: photo.height ?? undefined,
@@ -69,8 +71,10 @@ export function toTelegramListingDTO(listing: BotListingDocument): TelegramListi
     whatsapp: listing.whatsapp ?? false,
     telegramUsername: listing.telegramUsername ?? undefined,
     authorId: String(listing.authorId),
-    authorTelegramId: listing.authorTelegramId,
-    source: "telegram",
+    ...(typeof listing.authorTelegramId === "number"
+      ? { authorTelegramId: listing.authorTelegramId }
+      : {}),
+    source: listing.source === "web" ? "web" : "telegram",
     status: listing.status,
     rejectReason: listing.rejectReason ?? undefined,
     channelMessageIds:

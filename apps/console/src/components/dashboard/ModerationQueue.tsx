@@ -15,19 +15,6 @@ export function ModerationQueue({ listings, onChanged }: { listings: AdminListin
   const [reasonFor, setReasonFor] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  async function approve(id: string) {
-    setBusy(id);
-    try {
-      await bffJson(`listings/${id}/approve`, { method: "POST" });
-      toast.success("Approved");
-      onChanged();
-    } catch (error) {
-      toast.error(messageOf(error, "Could not approve the listing"));
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function reject(reason: string) {
     if (!reasonFor) return;
     setBusy(reasonFor);
@@ -44,7 +31,7 @@ export function ModerationQueue({ listings, onChanged }: { listings: AdminListin
   }
 
   return (
-    <Panel title="Moderation queue" description="Oldest listings waiting for review.">
+    <Panel title="Moderation queue" description="Approve only in the admin Telegram group. Console can reject.">
       {listings.length === 0 ? <p className="text-sm text-muted">Nothing is waiting.</p> : (
         <ul>
           {listings.map((listing) => (
@@ -54,7 +41,6 @@ export function ModerationQueue({ listings, onChanged }: { listings: AdminListin
                 <p className="truncate text-xs text-muted">{cityLabel(listing.city)} · {formatTenge(listing.price)}</p>
               </div>
               <div className="flex shrink-0 gap-2">
-                <Button size="sm" loading={busy === listing.id} onClick={() => void approve(listing.id)}>Approve</Button>
                 <Button size="sm" variant="danger" onClick={() => setReasonFor(listing.id)}>Reject</Button>
               </div>
             </li>

@@ -4,6 +4,7 @@ import {
   DocumentText,
   Element3,
   Health,
+  MessageQuestion,
   Profile2User,
   Send2,
   Setting2,
@@ -28,6 +29,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/listings", label: "Listings", icon: Buildings },
       { href: "/users", label: "Users", icon: Profile2User },
+      { href: "/support", label: "Support", icon: MessageQuestion },
     ],
   },
   {

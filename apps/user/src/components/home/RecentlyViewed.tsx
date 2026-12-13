@@ -2,16 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { ListingCardDTO } from "@core/shared-types";
+import type { DetailModel } from "@/lib/listing-map";
 import { ClientListingCard } from "@/components/listings/ClientListingCard";
-import { getRecentlyViewed } from "@/lib/mock-db";
+import { loadListing } from "@/lib/public-listings";
+import { readRecentIds } from "@/lib/recent-listings";
 
 export function RecentlyViewed() {
   const t = useTranslations("home");
-  const [items, setItems] = useState<ListingCardDTO[]>([]);
+  const [items, setItems] = useState<DetailModel[]>([]);
 
   useEffect(() => {
-    void getRecentlyViewed().then(setItems);
+    const ids = readRecentIds();
+    if (!ids.length) return;
+    let cancel = false;
+    void Promise.all(ids.map((id) => loadListing(id))).then((rows) => {
+      if (cancel) return;
+      setItems(rows.filter((item): item is DetailModel => item !== null));
+    });
+    return () => {
+      cancel = true;
+    };
   }, []);
 
   if (!items.length) return null;
@@ -26,7 +36,7 @@ export function RecentlyViewed() {
           {items.slice(0, 8).map((listing) => (
             <ClientListingCard
               key={listing.id}
-              listing={listing}
+              listing={{ ...listing, furnished: listing.furnished ?? "none" }}
               className="w-[78%] shrink-0 md:w-auto"
             />
           ))}

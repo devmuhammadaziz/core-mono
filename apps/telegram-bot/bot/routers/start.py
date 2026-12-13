@@ -13,11 +13,12 @@ from bot.services.events import emit
 from bot.flows.validators import normalize_kz_phone
 from bot.i18n import t
 from bot.keyboards import language_keyboard, main_menu_keyboard, share_phone_keyboard
-from bot.states import RegistrationFSM
+from bot.states import RegistrationFSM, WebAuthFSM
 
 router = Router(name="start")
 
 _PENDING_POST_KEY = "_pending_post_after_register"
+_WEB_AUTH_TOKEN_KEY = "_web_auth_token"
 
 
 def _lang_from_user(api_user: dict[str, Any] | None, data_lang: str | None = None) -> str:
@@ -32,6 +33,15 @@ def _is_registered(api_user: dict[str, Any] | None) -> bool:
     return bool(isinstance(api_user, dict) and api_user.get("phoneVerified"))
 
 
+def _parse_auth_token(deep: str) -> str | None:
+    if not deep.startswith("auth_"):
+        return None
+    token = deep[len("auth_") :].strip()
+    if len(token) < 20 or len(token) > 128:
+        return None
+    return token
+
+
 @router.message(CommandStart())
 async def cmd_start(
     message: Message,
@@ -43,9 +53,21 @@ async def cmd_start(
     emit("start", message.from_user.id)
     deep = ""
     if message.text and len(message.text.split(maxsplit=1)) > 1:
-        deep = message.text.split(maxsplit=1)[1].strip().lower()
+        deep = message.text.split(maxsplit=1)[1].strip()
 
-    want_post = deep in ("ch", "post", "posting")
+    auth_token = _parse_auth_token(deep) if deep.lower().startswith("auth_") else None
+
+    if auth_token:
+        lang = _lang_from_user(api_user)
+        await state.set_state(WebAuthFSM.phone)
+        await state.update_data({_WEB_AUTH_TOKEN_KEY: auth_token, "reg_lang": lang})
+        await message.answer(
+            t(lang, "web_auth.ask_phone"),
+            reply_markup=share_phone_keyboard(lang),
+        )
+        return
+
+    want_post = deep.lower() in ("ch", "post", "posting")
 
     if _is_registered(api_user):
         lang = _lang_from_user(api_user)
@@ -61,6 +83,76 @@ async def cmd_start(
     await state.set_state(RegistrationFSM.language)
     await state.update_data({_PENDING_POST_KEY: want_post})
     await message.answer(t("ru", "language.pick"), reply_markup=language_keyboard())
+
+
+@router.message(WebAuthFSM.phone, F.contact)
+async def on_web_auth_contact(
+    message: Message,
+    state: FSMContext,
+    api: ApiClient,
+) -> None:
+    assert message.from_user and message.contact
+    data = await state.get_data()
+    lang = _lang_from_user(None, data.get("reg_lang"))
+    token = str(data.get(_WEB_AUTH_TOKEN_KEY) or "")
+
+    if message.contact.user_id != message.from_user.id:
+        await message.answer(
+            t(lang, "registration.need_button"),
+            reply_markup=share_phone_keyboard(lang),
+        )
+        return
+
+    if not token:
+        await state.clear()
+        await message.answer(t(lang, "web_auth.expired"))
+        return
+
+    ok, phone, err = normalize_kz_phone(
+        message.contact.phone_number,
+        accept_telegram_e164=True,
+    )
+    if not ok:
+        await message.answer(t(lang, err or "error.phone.invalid"))
+        return
+
+    try:
+        result = await api.complete_web_auth(
+            token=token,
+            telegram_id=message.from_user.id,
+            phone=str(phone),
+            username=message.from_user.username,
+            first_name=message.from_user.first_name,
+            last_name=message.from_user.last_name,
+        )
+    except ApiError as exc:
+        await state.clear()
+        if exc.code in {"TOKEN_EXPIRED", "TOKEN_USED"} or exc.status == 410:
+            await message.answer(t(lang, "web_auth.expired"))
+        else:
+            await message.answer(t(lang, "error.api.unavailable"))
+        return
+
+    await state.clear()
+    payload = result.get("data") if isinstance(result.get("data"), dict) else result
+    status = str(payload.get("status") or "")
+    if status == "conflict":
+        await message.answer(t(lang, "web_auth.conflict"))
+        return
+    if status == "ready":
+        await message.answer(t(lang, "web_auth.success"), reply_markup=main_menu_keyboard(lang))
+        return
+    await message.answer(t(lang, "error.api.unavailable"))
+
+
+@router.message(WebAuthFSM.phone, F.text)
+async def on_web_auth_text(message: Message, state: FSMContext) -> None:
+    data = await state.get_data()
+    lang = _lang_from_user(None, data.get("reg_lang"))
+    await message.answer(
+        t(lang, "web_auth.ask_phone"),
+        reply_markup=share_phone_keyboard(lang),
+    )
 
 
 @router.callback_query(RegistrationFSM.language, F.data.startswith("lang:"))

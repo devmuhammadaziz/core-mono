@@ -13,15 +13,17 @@
     "profile": "Профиль",
     "landlords": "Собственникам",
     "myListings": "Мои объявления",
-    "alerts": "Алерты",
+    "alerts": "Уведомления",
     "settings": "Настройки",
-    "logout": "Выйти"
+    "logout": "Выйти",
+    "dashboard": "Мой кабинет",
+    "account": "Меню аккаунта"
   },
   "tabs": {
     "label": "Мобильная навигация",
     "home": "Главная",
     "search": "Поиск",
-    "post": "Подать",
+    "post": "Разместить",
     "favorites": "Избранное",
     "profile": "Профиль"
   },
@@ -48,12 +50,14 @@
     "rights": "Все права защищены."
   },
   "home": {
-    "eyebrow": "Казахстан · 2 400+ объявлений",
+    "eyebrow": "Казахстан · {count} объявлений",
+    "emptyTitle": "Пока нет объявлений",
+    "emptyBody": "Новые квартиры появятся здесь после проверки.",
     "headline": "Найдите дом в Казахстане",
-    "subtitle": "Аренда и продажа — чистые объявления и прямой контакт.",
+    "subtitle": "Аренда и продажа — понятные объявления и прямой контакт с владельцем.",
     "dealType": "Тип",
-    "dealRent": "Снять",
-    "dealSale": "Купить",
+    "dealRent": "Аренда",
+    "dealSale": "Продажа",
     "where": "Где",
     "district": "Район",
     "anyDistrict": "Любой район",
@@ -106,13 +110,13 @@
       "verifiedBody": "Объявления проверяются до публикации.",
       "contactTitle": "Прямой контакт",
       "contactBody": "Телефон и Telegram после входа.",
-      "alertsTitle": "Алерты в Telegram",
+      "alertsTitle": "Уведомления в Telegram",
       "alertsBody": "Новые квартиры в вашем районе сразу.",
       "clearTitle": "Понятные объявления",
       "clearBody": "Фото, цена и детали сразу — без лишнего шума."
     },
     "telegram": {
-      "title": "Алерты в Telegram",
+      "title": "Уведомления в Telegram",
       "body": "Получайте свежие объявления в Telegram.",
       "cta": "Открыть Telegram-бота",
       "card1Title": "1-комн. · Алматы",
@@ -192,7 +196,8 @@
     "add": "В избранное",
     "remove": "Убрать",
     "added": "Добавлено",
-    "removed": "Удалено"
+    "removed": "Удалено",
+    "error": "Не удалось обновить избранное"
   },
   "favoritesPage": {
     "title": "Избранное",
@@ -232,6 +237,94 @@
       "invalid": "Неверный email или пароль",
       "exists": "Email уже зарегистрирован",
       "generic": "Что-то пошло не так"
+    },
+    "waitingTitle": "Ожидаем Telegram",
+    "waitingBody": "Откройте бота и подтвердите вход. Страница обновится сама.",
+    "openTelegram": "Открыть Telegram",
+    "waitingHint": "Не закрывайте это окно.",
+    "expiredTitle": "Ссылка истекла",
+    "expiredBody": "Запросите новую ссылку для входа через Telegram.",
+    "tryAgain": "Попробовать снова",
+    "conflictTitle": "Этот Telegram уже привязан",
+    "conflictBody": "Аккаунт связан с другим профилем Jayla. Напишите нам — мы поможем.",
+    "supportName": "Имя",
+    "supportMessage": "Сообщение",
+    "supportSend": "Отправить",
+    "supportSent": "Сообщение отправлено. Мы скоро ответим.",
+    "supportError": "Не удалось отправить. Попробуйте ещё раз.",
+    "back": "Назад"
+  },
+  "onboarding": {
+    "title": "Завершите профиль",
+    "step": "Шаг {current} из {total}",
+    "nameTitle": "Как к вам обращаться?",
+    "nameLabel": "Имя",
+    "phoneTitle": "Номер телефона",
+    "phoneLabel": "Телефон",
+    "phoneHelper": "Нужен, чтобы с вами могли связаться.",
+    "cityTitle": "В каком городе?",
+    "cityLabel": "Город",
+    "typeTitle": "Как будете пользоваться Jayla?",
+    "languageTitle": "Язык",
+    "types": {
+      "looking": "Ищу жильё",
+      "posting": "Размещаю",
+      "both": "И то, и другое"
+    },
+    "continue": "Далее",
+    "back": "Назад",
+    "finish": "Готово",
+    "saved": "Профиль сохранён",
+    "errors": {
+      "name": "Минимум 2 символа",
+      "phone": "Введите корректный номер",
+      "phoneTaken": "Этот номер уже используется",
+      "generic": "Не удалось сохранить. Попробуйте ещё раз."
+    }
+  },
+  "dashboard": {
+    "title": "Мой кабинет",
+    "overview": "Обзор",
+    "listings": "Мои объявления",
+    "favorites": "Избранное",
+    "settings": "Настройки",
+    "welcome": "Здравствуйте, {name}",
+    "overviewBody": "Объявления, сохранённые квартиры и профиль — в одном месте.",
+    "post": "Разместить объявление",
+    "listingsEmpty": "Пока нет объявлений.",
+    "favoritesEmpty": "Пока нет сохранённых объявлений.",
+    "browse": "Смотреть объявления",
+    "settingsBody": "Имя, город и язык.",
+    "name": "Имя",
+    "phone": "Телефон",
+    "city": "Город",
+    "language": "Язык",
+    "save": "Сохранить",
+    "saved": "Сохранено",
+    "archive": "В архив",
+    "delete": "Удалить",
+    "cancel": "Отмена",
+    "archived": "Объявление в архиве",
+    "deleted": "Объявление удалено",
+    "confirmDeleteTitle": "Удалить объявление?",
+    "confirmDeleteBody": "Объявление будет удалено из вашего аккаунта. Это нельзя отменить.",
+    "connected": "Подключённые аккаунты",
+    "connectedYes": "Подключено",
+    "connectedNo": "Не подключено",
+    "connectGoogle": "Подключить Google",
+    "connectTelegram": "Подключить Telegram",
+    "telegramLinked": "Telegram подключён",
+    "counts": {
+      "pending": "На проверке",
+      "published": "Опубликовано",
+      "rejected": "Отклонено",
+      "archived": "В архиве"
+    },
+    "errors": {
+      "name": "Минимум 2 символа",
+      "phone": "Введите корректный номер",
+      "phoneTaken": "Этот номер уже используется",
+      "generic": "Не удалось сохранить. Попробуйте ещё раз."
     }
   },
   "search": {
@@ -324,6 +417,8 @@
     "messagePlaceholder": "Здравствуйте! Квартира ещё свободна?",
     "send": "Отправить",
     "messageSent": "Сообщение отправлено",
+    "messageFailed": "Не удалось отправить сообщение",
+    "reportFailed": "Не удалось отправить жалобу",
     "share": "Поделиться",
     "linkCopied": "Ссылка скопирована",
     "report": "Пожаловаться",
@@ -336,7 +431,8 @@
     "buildingType": {
       "monolith": "Монолит",
       "brick": "Кирпич",
-      "panel": "Панель"
+      "panel": "Панель",
+      "other": "Другое"
     },
     "amenity": {
       "internet": "Internet",
@@ -375,7 +471,45 @@
     "listingTitle": "Заголовок",
     "description": "Описание",
     "uploadPhotos": "Добавить фото",
-    "uploadHint": "До 6 фото, сжатие на устройстве",
+    "uploadHint": "До 10 фото, сжатие на устройстве",
+    "dealType": "Тип",
+    "dealRent": "Аренда",
+    "dealSale": "Продажа",
+    "propertyType": "Объект",
+    "ownerType": "Кто сдаёт",
+    "rooms": "Комнаты",
+    "whatsapp": "WhatsApp на этом номере",
+    "removePhoto": "Удалить фото",
+    "descriptionHint": "Необязательно. Без телефонов и ссылок.",
+    "freeNote": "Размещение бесплатное. Объявление появится после проверки.",
+    "pendingTitle": "Отправлено на проверку",
+    "pendingBody": "Объявление ждёт модерации. В поиске оно появится после одобрения.",
+    "pendingStatus": "На проверке",
+    "steps": {
+      "dealType": "Аренда или продажа",
+      "propertyType": "Тип жилья",
+      "ownerType": "Кто размещает",
+      "location": "Город и адрес",
+      "facts": "Параметры",
+      "price": "Цена",
+      "photos": "Фото",
+      "phone": "Телефон",
+      "description": "Описание",
+      "details": "Параметры объекта",
+      "terms": "Цена и условия"
+    },
+    "property": {
+      "apartment": "Квартира",
+      "house": "Дом",
+      "room": "Комната",
+      "commercial": "Коммерция",
+      "land": "Участок"
+    },
+    "owner": {
+      "owner": "Собственник",
+      "agent": "Агент",
+      "developer": "Застройщик"
+    },
     "cover": "Обложка",
     "phone": "Телефон",
     "telegram": "Telegram",
@@ -389,7 +523,7 @@
     "submit": "Отправить на проверку",
     "submitted": "Объявление отправлено",
     "successTitle": "Отправлено на проверку",
-    "successBody": "Опубликуем сразу после проверки оплаты.",
+    "successBody": "Опубликуем после короткой проверки. Размещение бесплатное.",
     "goMyListings": "Мои объявления",
     "viewListing": "Открыть объявление",
     "plans": {
@@ -399,13 +533,267 @@
     },
     "errors": {
       "basics": "Fill address, area, floors and price",
-      "details": "Add a clear title and description (40–800 chars)",
-      "photos": "Add at least one photo",
+      "details": "Заполните параметры объекта",
+      "choice": "Выберите вариант",
+      "district": "Выберите город и район",
+      "address": "Укажите адрес без телефона и ссылок",
+      "area": "Укажите общую площадь",
+      "kitchen": "Кухня должна быть меньше общей площади",
+      "floor": "Проверьте этаж и этажность",
+      "price": "Укажите цену",
+      "photos": "Добавьте хотя бы одно фото",
       "phone": "Введите номер телефона с кодом страны",
+      "description": "Описание: 10–600 символов, без ссылок и телефонов",
       "receipt": "PDF only, max 5MB",
-      "submit": "Could not submit listing"
+      "submit": "Не удалось отправить объявление",
+      "terms": "Заполните цену и условия"
     },
-    "city": "Город"
+    "city": "Город",
+    "fields": {
+      "rooms": "Комнаты",
+      "area_total": "Общая площадь, м²",
+      "kitchen_area": "Кухня, м²",
+      "floor": "Этаж",
+      "floors_total": "Этажей в доме",
+      "building_type": "Тип дома",
+      "year_built": "Год постройки",
+      "ceiling_height": "Высота потолков",
+      "condition": "Состояние",
+      "furnished": "Мебель",
+      "appliances": "Техника",
+      "amenities": "Удобства",
+      "rooms_count": "Комнат в доме",
+      "house_area": "Площадь дома, м²",
+      "land_area": "Участок, сотки",
+      "floors_count": "Этажей",
+      "wall_material": "Материал стен",
+      "bathrooms": "Санузлы",
+      "heating": "Отопление",
+      "communications": "Коммуникации",
+      "extras": "На участке",
+      "room_area": "Площадь комнаты, м²",
+      "apartment_rooms": "Комнат в квартире",
+      "roommates": "Соседей",
+      "audience": "Кому сдаётся",
+      "commercial_type": "Тип помещения",
+      "separate_entrance": "Отдельный вход",
+      "land_purpose": "Назначение",
+      "land_act": "Акт на землю",
+      "fenced": "Огорожен",
+      "min_term": "Мин. срок аренды",
+      "utilities_included": "Коммуналка включена",
+      "pets": "Можно с животными",
+      "children": "Можно с детьми",
+      "available_from": "Заселение",
+      "available_from_date": "Или дата (ГГГГ-ММ-ДД)",
+      "bargain": "Торг",
+      "documents": "Документы",
+      "encumbrance": "В залоге у банка",
+      "mortgage": "Под ипотеку"
+    },
+    "priceRent": "Аренда в месяц, ₸",
+    "priceSale": "Цена, ₸",
+    "choices": {
+      "rooms": {
+        "studio": "Студия",
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5plus": "5+"
+      },
+      "building_type": {
+        "monolith": "Монолит",
+        "brick": "Кирпич",
+        "panel": "Панель",
+        "other": "Другое"
+      },
+      "condition": {
+        "euro": "Евроремонт",
+        "good": "Хорошее",
+        "cosmetic": "Косметика",
+        "needs_repair": "Нужен ремонт",
+        "rough": "Черновая"
+      },
+      "furnished": {
+        "full": "Полностью",
+        "partial": "Частично",
+        "none": "Без мебели"
+      },
+      "appliance": {
+        "fridge": "Холодильник",
+        "washer": "Стиралка",
+        "dishwasher": "Посудомойка",
+        "ac": "Кондиционер",
+        "tv": "ТВ",
+        "stove": "Плита"
+      },
+      "amenity_apt": {
+        "elevator": "Лифт",
+        "parking": "Парковка",
+        "concierge": "Консьерж",
+        "security": "Охрана",
+        "balcony": "Балкон",
+        "yard": "Двор",
+        "playground": "Детская площадка",
+        "internet": "Интернет"
+      },
+      "house_floors": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4+": "4+"
+      },
+      "wall_material": {
+        "brick": "Кирпич",
+        "block": "Блок",
+        "wood": "Дерево",
+        "frame": "Каркас",
+        "monolith": "Монолит",
+        "other": "Другое"
+      },
+      "bathrooms": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4+": "4+"
+      },
+      "heating": {
+        "central": "Центральное",
+        "gas": "Газ",
+        "electric": "Электрическое",
+        "stove": "Печь",
+        "none": "Нет"
+      },
+      "communication": {
+        "gas": "Газ",
+        "electric": "Электричество",
+        "water": "Вода",
+        "well": "Скважина",
+        "sewer": "Канализация",
+        "internet": "Интернет"
+      },
+      "house_extra": {
+        "garage": "Гараж",
+        "bathhouse": "Баня",
+        "pool": "Бассейн",
+        "basement": "Подвал",
+        "summer_kitchen": "Летняя кухня",
+        "fenced_plot": "Огорожен",
+        "parking": "Парковка",
+        "gazebo": "Беседка"
+      },
+      "apartment_rooms": {
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5+": "5+"
+      },
+      "audience": {
+        "any": "Любым",
+        "women": "Девушкам",
+        "men": "Парням",
+        "family": "Семье"
+      },
+      "room_amenity": {
+        "internet": "Интернет",
+        "washer": "Стиралка",
+        "ac": "Кондиционер",
+        "fridge": "Холодильник",
+        "balcony": "Балкон",
+        "elevator": "Лифт",
+        "parking": "Парковка"
+      },
+      "commercial_type": {
+        "office": "Офис",
+        "retail": "Магазин",
+        "warehouse": "Склад",
+        "cafe": "Кафе",
+        "flexible": "Свободное",
+        "other": "Другое"
+      },
+      "commercial_amenity": {
+        "parking": "Парковка",
+        "street_windows": "Витрина",
+        "ventilation": "Вентиляция",
+        "ac": "Кондиционер",
+        "security": "Охрана",
+        "internet": "Интернет",
+        "toilet": "Санузел",
+        "furniture": "Мебель"
+      },
+      "land_purpose": {
+        "izhs": "ИЖС",
+        "dacha": "Дача",
+        "commercial": "Коммерция",
+        "agri": "Сельхоз",
+        "other": "Другое"
+      },
+      "land_communication": {
+        "gas": "Газ",
+        "electric": "Электричество",
+        "water": "Вода",
+        "sewer": "Канализация",
+        "road": "Дорога"
+      },
+      "land_act": {
+        "ready": "Есть",
+        "in_progress": "В процессе"
+      },
+      "min_term": {
+        "1": "1 месяц",
+        "3": "3 месяца",
+        "6": "6 месяцев",
+        "12": "12 месяцев",
+        "any": "Любой"
+      },
+      "pets": {
+        "yes": "Да",
+        "no": "Нет",
+        "negotiable": "По договорённости"
+      },
+      "yes_no": {
+        "yes": "Да",
+        "no": "Нет"
+      },
+      "bargain": {
+        "possible": "Возможен",
+        "fixed": "Без торга"
+      },
+      "documents": {
+        "ready": "Готовы",
+        "in_progress": "В процессе"
+      },
+      "encumbrance": {
+        "no": "Нет",
+        "yes": "Да"
+      },
+      "mortgage": {
+        "yes": "Да",
+        "no": "Нет"
+      },
+      "available_from": {
+        "immediate": "Сразу"
+      }
+    },
+    "requiredMark": "обязательно",
+    "optionalMark": "необязательно",
+    "placeholders": {
+      "address": "улица, дом, квартира",
+      "complex": "например Highvill",
+      "area": "например 54",
+      "kitchen": "например 12",
+      "floor": "например 5",
+      "floors_total": "например 12",
+      "year_built": "например 2019",
+      "ceiling_height": "например 2.7",
+      "rooms_count": "например 4",
+      "house_area": "например 120",
+      "land_area": "например 6",
+      "room_area": "например 18",
+      "roommates": "например 2",
+      "available_from_date": "2026-12-20"
+    }
   },
   "profile": {
     "signInTitle": "Профиль",
@@ -414,7 +802,7 @@
     "loginPage": "Страница входа",
     "listings": "Объявления",
     "favorites": "Избранное",
-    "alerts": "Алерты",
+    "alerts": "Уведомления",
     "messages": "Сообщения",
     "settings": "Настройки",
     "post": "Разместить"
@@ -437,16 +825,18 @@
     "status": {
       "PENDING_PAYMENT": "Ожидает оплаты",
       "PENDING_REVIEW": "На проверке",
+      "PUBLISHING": "Публикуется",
       "ACTIVE": "Активно",
       "REJECTED": "Отклонено",
       "EXPIRED": "Истекло",
+      "WITHDRAWN": "В архиве",
       "PAUSED": "Пауза"
     }
   },
   "profileAlerts": {
     "title": "Сохранённые поиски",
-    "emptyTitle": "Алертов нет",
-    "emptyBody": "Сохраните поиск на странице выдачи.",
+    "emptyTitle": "Уведомлений нет",
+    "emptyBody": "Сохраните поиск на странице результатов.",
     "browse": "К объявлениям",
     "notify": "Уведомления Telegram",
     "open": "Открыть",
@@ -526,37 +916,37 @@
     "s2Body": "Фото, факты, карта и владелец.",
     "s3Title": "Свяжитесь с владельцем",
     "s3Body": "Телефон или Telegram после входа.",
-    "s4Title": "Сохраняйте алерты",
+    "s4Title": "Сохраняйте поиск",
     "s4Body": "Получайте уведомления о новых квартирах."
   },
   "help": {
     "title": "Центр помощи",
     "search": "Поиск по вопросам",
     "searchPlaceholder": "Оплата, телефон, размещение…",
-    "q1": "How do I contact an owner?",
-    "a1": "Open the listing and use Show phone, Telegram or Send message after signing in.",
-    "q2": "Why is the phone hidden?",
-    "a2": "Phone numbers stay hidden to reduce scraping. Sign in to reveal them.",
-    "q3": "How do favorites work?",
-    "a3": "Tap the heart on any card. Guests are asked to sign in first.",
-    "q4": "How do I post a listing?",
-    "a4": "Go to Post a listing, complete 5 steps, pay via Kaspi and upload the receipt.",
-    "q5": "What payment methods do you accept?",
-    "a5": "Mock Kaspi card transfer for the selected plan. Put the order code in the payment comment.",
-    "q6": "When will my listing go live?",
-    "a6": "After payment review the listing becomes Active and appears in search.",
-    "q7": "Can I edit a published listing?",
-    "a7": "Yes. Open My listings and tap Edit, or use /post?edit=id.",
-    "q8": "How do saved searches work?",
-    "a8": "On search results tap Save this search and optionally enable Telegram alerts.",
-    "q9": "Is Jayla available in Kazakh and English?",
-    "a9": "Yes. Switch language in the header. Listing content stays in Russian.",
-    "q10": "How do I report a suspicious listing?",
-    "a10": "Open the listing, tap Report and choose a reason.",
-    "q11": "Can I rent with pets?",
-    "a11": "Use the Pets allowed filter, or check the listing facts on the detail page.",
-    "q12": "How do I delete my account?",
-    "a12": "Open Profile → Settings → Delete account. This also removes your listings."
+    "q1": "Как связаться с владельцем?",
+    "a1": "Откройте объявление и нажмите «Показать телефон», Telegram или «Написать» после входа.",
+    "q2": "Почему телефон скрыт?",
+    "a2": "Номера скрыты от спама. Войдите, чтобы увидеть телефон.",
+    "q3": "Как работает избранное?",
+    "a3": "Нажмите сердечко на карточке. Гостям сначала предложат войти.",
+    "q4": "Как разместить объявление?",
+    "a4": "Нажмите «Разместить объявление», пройдите 5 шагов, оплатите через Kaspi и загрузите чек.",
+    "q5": "Какие способы оплаты?",
+    "a5": "Перевод на карту Kaspi по выбранному тарифу. В комментарии укажите код заказа.",
+    "q6": "Когда объявление появится?",
+    "a6": "После проверки оплаты объявление станет активным и появится в поиске.",
+    "q7": "Можно ли изменить опубликованное объявление?",
+    "a7": "Да. Откройте «Мои объявления» и нажмите «Изменить».",
+    "q8": "Как работают сохранённые поиски?",
+    "a8": "На странице поиска нажмите «Сохранить поиск» и при желании включите уведомления в Telegram.",
+    "q9": "Есть ли интерфейс на казахском и английском?",
+    "a9": "Да. Язык меняется в шапке сайта. Текст объявлений остаётся на русском.",
+    "q10": "Как пожаловаться на объявление?",
+    "a10": "Откройте объявление, нажмите «Пожаловаться» и выберите причину.",
+    "q11": "Можно ли с питомцами?",
+    "a11": "Включите фильтр «С питомцами» или посмотрите детали в карточке.",
+    "q12": "Как удалить аккаунт?",
+    "a12": "Профиль → Настройки → Удалить аккаунт. Объявления тоже удалятся."
   },
   "contact": {
     "title": "Контакты",
@@ -575,32 +965,32 @@
     "p3": "Интерфейс на RU/KK/EN, контент объявлений на русском."
   },
   "terms": {
-    "title": "Terms of use",
-    "h1": "1. Service",
+    "title": "Условия использования",
+    "h1": "1. Сервис",
     "p1": "Jayla предоставляет платформу для публикации и поиска объявлений об аренде и продаже жилья по Казахстану. Мы не являемся стороной сделок между пользователями.",
-    "h2": "2. Accounts",
-    "p2": "You are responsible for account security and for accurate profile information.",
-    "h3": "3. Listings",
-    "p3": "Landlords must provide truthful photos, prices and contacts. Misleading listings may be removed.",
-    "h4": "4. Payments",
-    "p4": "Listing fees are charged for publication periods. Fees are described on the Pricing page.",
-    "h5": "5. Prohibited use",
-    "p5": "Scraping contacts, spam, fraud and discrimination are forbidden.",
-    "h6": "6. Changes",
-    "p6": "We may update these terms. Continued use means you accept the updated version."
+    "h2": "2. Аккаунты",
+    "p2": "Вы отвечаете за безопасность аккаунта и достоверность данных профиля.",
+    "h3": "3. Объявления",
+    "p3": "Владельцы указывают правдивые фото, цены и контакты. Неверные объявления могут быть удалены.",
+    "h4": "4. Оплата",
+    "p4": "Плата берётся за период публикации. Тарифы указаны на странице «Тарифы».",
+    "h5": "5. Запрещено",
+    "p5": "Сбор контактов, спам, мошенничество и дискриминация запрещены.",
+    "h6": "6. Изменения",
+    "p6": "Мы можем обновить условия. Продолжая пользоваться сервисом, вы принимаете новую версию."
   },
   "privacy": {
-    "title": "Privacy policy",
-    "h1": "1. Data we collect",
-    "p1": "Account data, saved favorites, messages you send, and listing information you publish.",
-    "h2": "2. Why we collect it",
-    "p2": "To provide search, messaging, favorites, alerts and listing publication.",
-    "h3": "3. Sharing",
-    "p3": "We do not sell personal data. Phone numbers are revealed only to signed-in users.",
-    "h4": "4. Retention",
-    "p4": "You can delete your account. Associated listings and personal data are removed from the product.",
-    "h5": "5. Contact",
-    "p5": "For privacy requests use the Contact page."
+    "title": "Политика конфиденциальности",
+    "h1": "1. Какие данные собираем",
+    "p1": "Данные аккаунта, избранное, сообщения и информация из ваших объявлений.",
+    "h2": "2. Зачем собираем",
+    "p2": "Для поиска, сообщений, избранного, уведомлений и публикации объявлений.",
+    "h3": "3. Передача данных",
+    "p3": "Мы не продаём персональные данные. Телефон виден только вошедшим пользователям.",
+    "h4": "4. Хранение",
+    "p4": "Вы можете удалить аккаунт. Связанные объявления и личные данные удаляются из сервиса.",
+    "h5": "5. Контакты",
+    "p5": "По вопросам конфиденциальности пишите через страницу «Контакты»."
   },
   "errors": {
     "notFoundTitle": "Страница не найдена",

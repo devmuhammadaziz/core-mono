@@ -57,7 +57,7 @@ async def mod_confirm(callback: CallbackQuery, api: ApiClient) -> None:
     html_text = build_post_html(draft, lang=post_lang, code=None, include_id=False)
 
     try:
-        message_ids = await publish_listing(
+        published = await publish_listing(
             callback.bot,
             settings.public_channel_id,
             draft,
@@ -66,9 +66,14 @@ async def mod_confirm(callback: CallbackQuery, api: ApiClient) -> None:
             with_channel_button=True,
             lang=post_lang,
         )
+        if published.file_ids:
+            try:
+                await api.bind_photo_file_ids(listing_id, published.file_ids)
+            except Exception:
+                logger.exception("failed to bind channel photo file ids for %s", listing_id)
         await api.mark_published(
             listing_id,
-            channel_message_ids=message_ids,
+            channel_message_ids=published.message_ids,
             admin_telegram_id=callback.from_user.id,
         )
     except Exception:
@@ -79,7 +84,11 @@ async def mod_confirm(callback: CallbackQuery, api: ApiClient) -> None:
 
     admin_uname = callback.from_user.username or str(callback.from_user.id)
     now = datetime.now(timezone.utc).strftime("%H:%M")
-    channel_link = await _channel_post_link(callback.bot, settings.public_channel_id, message_ids[0])
+    channel_link = await _channel_post_link(
+        callback.bot,
+        settings.public_channel_id,
+        published.message_ids[0],
+    )
     summary = f"✅ Published by @{admin_uname} · {now}"
     if channel_link:
         summary += f"\n{channel_link}"

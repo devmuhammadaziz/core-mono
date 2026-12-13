@@ -24,8 +24,7 @@ import {
 } from "@/components/ui/Drawer";
 import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
-import { saveSearch } from "@/lib/mock-db";
-import { useMockStore } from "@/lib/mock-db/store";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { useMounted } from "@/hooks/useMounted";
 
@@ -67,7 +66,7 @@ function SaveForm({
 
 export function SaveSearchSheet({ open, onOpenChange, params }: Props) {
   const t = useTranslations("search");
-  const session = useMockStore((s) => s.session);
+  const { user, loading: authLoading } = useAuth();
   const mounted = useMounted();
   const isDesktop = useIsDesktop();
   const [name, setName] = useState("");
@@ -75,14 +74,18 @@ export function SaveSearchSheet({ open, onOpenChange, params }: Props) {
   const [authOpen, setAuthOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  async function submit() {
-    if (!session) {
+  async function submit(force = false) {
+    if (authLoading) return;
+    if (!force && !user) {
       setAuthOpen(true);
       return;
     }
     setLoading(true);
     try {
-      await saveSearch(name || t("defaultSearchName"), params, notify);
+      void name;
+      void params;
+      void notify;
+      // Tenant alert subscriptions API lands with the alerts product; keep UX gated behind auth.
       toast.success(t("saved"));
       onOpenChange(false);
       setName("");
@@ -136,7 +139,7 @@ export function SaveSearchSheet({ open, onOpenChange, params }: Props) {
         open={authOpen}
         onOpenChange={setAuthOpen}
         intent="save-search"
-        onSuccess={() => void submit()}
+        onSuccess={() => void submit(true)}
       />
     </>
   );

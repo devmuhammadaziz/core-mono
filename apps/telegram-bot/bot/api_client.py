@@ -317,6 +317,17 @@ class ApiClient:
             files={"file": ("photo.jpg", content, "image/jpeg")},
         )
 
+    async def bind_photo_file_ids(
+        self,
+        listing_id: str,
+        file_ids: list[str],
+    ) -> dict[str, Any]:
+        return await self._request(
+            "POST",
+            f"{API_PREFIX}/listings/{listing_id}/photo-file-ids",
+            json={"fileIds": file_ids},
+        )
+
     async def get_broadcast(self, broadcast_id: str) -> dict[str, Any]:
         return await self._request("GET", f"{API_PREFIX}/broadcasts/{broadcast_id}")
 
@@ -400,6 +411,34 @@ class ApiClient:
             logger.warning("botBlocked mark failed: %s", exc.code)
             return False
         return True
+
+    async def complete_web_auth(
+        self,
+        *,
+        token: str,
+        telegram_id: int,
+        phone: str,
+        username: str | None = None,
+        first_name: str | None = None,
+        last_name: str | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "token": token,
+            "telegramId": telegram_id,
+            "phone": phone,
+        }
+        if username:
+            payload["username"] = username
+        if first_name:
+            payload["firstName"] = first_name
+        if last_name:
+            payload["lastName"] = last_name
+        return await self._request(
+            "POST",
+            "/api/v1/auth/telegram/complete",
+            json=payload,
+            envelope=True,
+        )
 
 
 def _safe_json(response: httpx.Response) -> Any:

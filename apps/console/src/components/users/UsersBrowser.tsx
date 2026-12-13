@@ -52,14 +52,31 @@ export function UsersBrowser({ initial, query }: { initial: AdminUsersPage; quer
   const columns = useMemo<ColumnDef<TelegramUserDTO, unknown>[]>(() => [
     { id: "name", header: "Name", cell: ({ row }) => displayName(row.original) },
     {
+      id: "source",
+      header: "Source",
+      cell: ({ row }) => (
+        <Badge tone="primary">
+          {row.original.source === "google" ? "Google" : row.original.source === "telegram" ? "Telegram" : "Web"}
+        </Badge>
+      ),
+    },
+    {
       id: "username",
       header: "Username",
       cell: ({ row }) => row.original.username ? (
         <a className="font-medium text-primary" href={`https://t.me/${row.original.username}`} target="_blank" rel="noreferrer">@{row.original.username}</a>
-      ) : "—",
+      ) : row.original.email ? row.original.email : "—",
     },
     { id: "phone", header: "Phone", cell: ({ row }) => <PhoneCell user={row.original} /> },
-    { id: "language", header: "Lang", cell: ({ row }) => <Badge tone="primary">{row.original.language === "kk" ? "KK" : "RU"}</Badge> },
+    {
+      id: "language",
+      header: "Lang",
+      cell: ({ row }) => (
+        <Badge tone="primary">
+          {row.original.language === "kk" ? "KK" : row.original.language === "en" ? "EN" : "RU"}
+        </Badge>
+      ),
+    },
     {
       id: "status",
       header: "Status",
@@ -96,7 +113,7 @@ export function UsersBrowser({ initial, query }: { initial: AdminUsersPage; quer
         columns={columns}
         getRowId={(user) => user.id}
         emptyTitle={query ? "No users match your search" : "No users yet"}
-        emptyDescription={query ? "Try a different name, username, or Telegram ID." : "Telegram users appear after they start the bot."}
+        emptyDescription={query ? "Try a different name, email, username, or Telegram ID." : "Users appear after Google, Telegram, or web sign-in."}
         hasMore={Boolean(cursor)}
         loadingMore={loading}
         onLoadMore={() => void loadMore()}

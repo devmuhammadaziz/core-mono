@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
   Call,
@@ -12,10 +13,8 @@ import {
 } from "iconsax-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import type { Listing, ListingCardDTO } from "@core/shared-types";
+import type { DetailModel, ListingCardView } from "@/lib/listing-map";
 import { Link } from "@/i18n/routing";
-import { AuthSheet } from "@/components/auth/AuthSheet";
-import { GalleryLightbox } from "@/components/detail/GalleryLightbox";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -30,14 +29,8 @@ import {
 import { Textarea } from "@/components/ui/Textarea";
 import { FavoriteButton } from "@/components/listings/FavoriteButton";
 import { ClientListingCard } from "@/components/listings/ClientListingCard";
-import {
-  addRecentlyViewed,
-  revealPhone,
-  reportListing,
-  sendMessage,
-} from "@/lib/mock-db";
-import { useMockStore } from "@/lib/mock-db/store";
-import { useMounted } from "@/hooks/useMounted";
+import { hasUserSession, sendSupport } from "@/lib/account-api";
+import { rememberListing } from "@/lib/recent-listings";
 import { BLUR_DATA_URL, SHOW_VERIFIED_BADGE, TELEGRAM_BOT_URL } from "@/lib/constants";
 import {
   formatArea,
@@ -48,17 +41,23 @@ import {
 } from "@/lib/format";
 import { trackEvent } from "@/lib/telemetry";
 
+const AuthSheet = dynamic(
+  () => import("@/components/auth/AuthSheet").then((mod) => mod.AuthSheet),
+  { ssr: false },
+);
+const GalleryLightbox = dynamic(
+  () => import("@/components/detail/GalleryLightbox").then((mod) => mod.GalleryLightbox),
+  { ssr: false },
+);
+
 type Props = {
-  listing: Listing;
-  similar: ListingCardDTO[];
+  listing: DetailModel;
+  similar: ListingCardView[];
 };
 
 export function ListingDetailClient({ listing, similar }: Props) {
   const t = useTranslations("detail");
   const tl = useTranslations("listing");
-  const mounted = useMounted();
-  const session = useMockStore((s) => s.session);
-  const reveals = useMockStore((s) => s.phoneReveals);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -72,37 +71,31 @@ export function ListingDetailClient({ listing, similar }: Props) {
   const galleryTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    void addRecentlyViewed(listing.id);
+    rememberListing(listing.id);
     trackEvent("listing_view", { listingId: listing.id });
   }, [listing.id]);
-
-  useEffect(() => {
-    if (!mounted) return;
-    if (reveals.includes(listing.id)) setPhone(listing.contactPhone);
-  }, [mounted, reveals, listing.id, listing.contactPhone]);
 
   const mosaic = useMemo(() => listing.photos.slice(0, 5), [listing.photos]);
 
   async function onRevealPhone() {
-    if (!session) {
+    const signedIn = await hasUserSession();
+    if (!signedIn) {
       setPendingIntent("phone");
       setAuthOpen(true);
       return;
     }
-    const value = await revealPhone(listing.id);
-    setPhone(value);
+    setPhone(listing.contactPhone);
     trackEvent("phone_reveal", { listingId: listing.id });
     toast.success(t("phoneRevealed"));
   }
 
   async function onSendMessage() {
-    if (!session) {
-      setPendingIntent("message");
-      setAuthOpen(true);
+    if (message.trim().length < 5) return;
+    const sent = await sendSupport("listing_message", message.trim());
+    if (!sent) {
+      toast.error(t("messageFailed"));
       return;
     }
-    if (!message.trim()) return;
-    await sendMessage(listing.id, message.trim());
     trackEvent("message_sent", { listingId: listing.id });
     setMessage("");
     setMessageOpen(false);
@@ -131,27 +124,32 @@ export function ListingDetailClient({ listing, similar }: Props) {
   }
 
   async function onReport(reason: string) {
-    if (!session) {
-      setAuthOpen(true);
+    const sent = await sendSupport(reason, `${reason}: ${listing.id}`);
+    if (!sent) {
+      toast.error(t("reportFailed"));
       return;
     }
-    await reportListing(listing.id, reason);
     setReportOpen(false);
     toast.success(t("reportSent"));
   }
 
   const facts = [
-    {
-      label: t("rooms"),
-      value: formatRoomsLabel(listing.rooms, {
-        studio: tl("studio"),
-        rooms: tl("roomsShort"),
-      }),
-    },
-    { label: t("area"), value: formatArea(listing.area) },
-    { label: t("floor"), value: formatFloor(listing.floor, listing.floorsTotal) },
-    { label: t("building"), value: t(`buildingType.${listing.buildingType}`) },
-  ];
+    typeof listing.rooms === "number"
+      ? {
+          label: t("rooms"),
+          value: formatRoomsLabel(listing.rooms, { studio: tl("studio"), rooms: tl("roomsShort") }),
+        }
+      : null,
+    typeof listing.area === "number" && listing.area > 0
+      ? { label: t("area"), value: formatArea(listing.area) }
+      : null,
+    typeof listing.floor === "number"
+      ? { label: t("floor"), value: formatFloor(listing.floor, listing.floorsTotal ?? listing.floor) }
+      : null,
+    listing.buildingType
+      ? { label: t("building"), value: t(`buildingType.${listing.buildingType}`) }
+      : null,
+  ].filter((fact): fact is { label: string; value: string } => fact !== null);
 
   function openGallery(at: number) {
     setIndex(at);
@@ -262,10 +260,12 @@ export function ListingDetailClient({ listing, similar }: Props) {
             </h1>
             <p className="flex items-center gap-1 text-muted">
               <Location size={16} color="currentColor" variant="Bold" />
-              {tl(`districts.${listing.district}`)}, {listing.address}, ЖК {listing.complex}
+              {tl(`districts.${listing.district}`)}, {listing.address}
+              {listing.complex ? `, ${listing.complex}` : ""}
             </p>
           </div>
 
+          {facts.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {facts.map((fact) => (
               <div key={fact.label} className="rounded-[16px] bg-canvas p-4">
@@ -274,57 +274,67 @@ export function ListingDetailClient({ listing, similar }: Props) {
               </div>
             ))}
           </div>
+          ) : null}
 
-          <section className="space-y-3">
-            <h2 className="text-xl font-bold text-ink">{t("description")}</h2>
-            <p
-              className={`whitespace-pre-line text-sm leading-6 text-muted ${expanded ? "" : "line-clamp-6"}`}
-            >
-              {listing.description}
-            </p>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)}>
-              {expanded ? t("readLess") : t("readMore")}
-            </Button>
-          </section>
+          {listing.description ? (
+            <section className="space-y-3">
+              <h2 className="text-xl font-bold text-ink">{t("description")}</h2>
+              <p
+                className={`whitespace-pre-line text-sm leading-6 text-muted ${expanded ? "" : "line-clamp-6"}`}
+              >
+                {listing.description}
+              </p>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)}>
+                {expanded ? t("readLess") : t("readMore")}
+              </Button>
+            </section>
+          ) : null}
 
-          <section className="space-y-3">
-            <h2 className="text-xl font-bold text-ink">{t("amenities")}</h2>
-            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {listing.amenities.map((key) => (
-                <li key={key} className="text-sm text-ink">
-                  • {t(`amenity.${key}`)}
-                </li>
-              ))}
-            </ul>
-          </section>
+          {listing.amenities.length > 0 ? (
+            <section className="space-y-3">
+              <h2 className="text-xl font-bold text-ink">{t("amenities")}</h2>
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {listing.amenities.map((key) => (
+                  <li key={key} className="text-sm text-ink">
+                    • {t(`amenity.${key}`)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
+          {listing.yearBuilt ||
+          listing.ceilingHeight ||
+          listing.condition ||
+          listing.furnished ||
+          listing.minTermMonths ||
+          listing.availableFrom ||
+          listing.utilitiesIncluded !== undefined ? (
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-ink">{t("details")}</h2>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <DetailRow label={t("yearBuilt")} value={String(listing.yearBuilt)} />
-              <DetailRow
-                label={t("ceiling")}
-                value={`${listing.ceilingHeight}\u00a0м`}
-              />
-              <DetailRow
-                label={t("condition.label")}
-                value={t(`condition.${listing.condition}`)}
-              />
-              <DetailRow
-                label={t("furnished.label")}
-                value={t(`furnished.${listing.furnished}`)}
-              />
-              <DetailRow
-                label={t("minTerm")}
-                value={`${listing.minTermMonths}\u00a0${t("months")}`}
-              />
-              <DetailRow label={t("availableFrom")} value={listing.availableFrom} />
-              <DetailRow
-                label={t("utilities")}
-                value={listing.utilitiesIncluded ? t("yes") : t("no")}
-              />
+              {listing.yearBuilt ? <DetailRow label={t("yearBuilt")} value={String(listing.yearBuilt)} /> : null}
+              {listing.ceilingHeight ? (
+                <DetailRow label={t("ceiling")} value={`${listing.ceilingHeight}\u00a0м`} />
+              ) : null}
+              {listing.condition ? (
+                <DetailRow label={t("condition.label")} value={t(`condition.${listing.condition}`)} />
+              ) : null}
+              {listing.furnished ? (
+                <DetailRow label={t("furnished.label")} value={t(`furnished.${listing.furnished}`)} />
+              ) : null}
+              {listing.minTermMonths ? (
+                <DetailRow label={t("minTerm")} value={`${listing.minTermMonths}\u00a0${t("months")}`} />
+              ) : null}
+              {listing.availableFrom ? (
+                <DetailRow label={t("availableFrom")} value={listing.availableFrom} />
+              ) : null}
+              {listing.utilitiesIncluded !== undefined ? (
+                <DetailRow label={t("utilities")} value={listing.utilitiesIncluded ? t("yes") : t("no")} />
+              ) : null}
             </dl>
           </section>
+          ) : null}
 
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-ink">{t("location")}</h2>
@@ -342,6 +352,7 @@ export function ListingDetailClient({ listing, similar }: Props) {
             )}
           </section>
 
+          {similar.length > 0 ? (
           <section className="space-y-4">
             <h2 className="text-xl font-bold text-ink">{t("similar")}</h2>
             <div className="no-scrollbar flex gap-4 overflow-x-auto md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-4">
@@ -354,6 +365,7 @@ export function ListingDetailClient({ listing, similar }: Props) {
               ))}
             </div>
           </section>
+          ) : null}
         </div>
 
         <aside className="hidden lg:block">
@@ -421,15 +433,10 @@ export function ListingDetailClient({ listing, similar }: Props) {
               </button>
             </div>
             <div className="flex items-center gap-3 border-t border-border pt-4">
-              <Avatar name={listing.owner.name} size={48} />
+              <Avatar name={listing.ownerName || t("owner")} size={48} />
               <div>
-                <p className="font-semibold text-ink">{listing.owner.name}</p>
-                <p className="text-xs text-muted">
-                  {SHOW_VERIFIED_BADGE && listing.owner.verified
-                    ? t("verifiedOwner")
-                    : t("owner")}{" "}
-                  · {listing.owner.responseTime}
-                </p>
+                <p className="font-semibold text-ink">{listing.ownerName || t("owner")}</p>
+                <p className="text-xs text-muted">{t("owner")}</p>
               </div>
             </div>
           </div>

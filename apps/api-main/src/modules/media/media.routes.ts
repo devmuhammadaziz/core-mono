@@ -49,3 +49,30 @@ export const botPhotosRoutes = new Elysia({ name: "bot-listing-photos" })
       ),
     },
   );
+
+/** Public photo bytes for ACTIVE listings; service token can read any non-deleted listing photo. */
+export const publicMediaRoutes = new Elysia({ name: "public-listing-media" })
+  .use(validationPlugin)
+  .get(
+    "/api/v1/media/listings/:id/:n",
+    async ({ params, request }) => {
+      try {
+        const { assertPublicListingPhoto, assertServiceListingPhoto } = await import("./media.public");
+        const { verifyServiceToken } = await import("../bot/bot.auth");
+        if (verifyServiceToken(request.headers.get("x-service-token"))) {
+          await assertServiceListingPhoto(params.id, Number(params.n));
+        } else {
+          await assertPublicListingPhoto(params.id, Number(params.n));
+        }
+        return await openListingPhoto(params.id, Number(params.n));
+      } catch (error) {
+        return handleRouteError(error);
+      }
+    },
+    {
+      params: t.Object({
+        id: t.String({ pattern: "^[a-fA-F0-9]{24}$" }),
+        n: t.String({ pattern: "^[0-9]{1,2}$" }),
+      }),
+    },
+  );

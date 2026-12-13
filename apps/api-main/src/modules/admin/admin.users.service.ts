@@ -32,7 +32,7 @@ function maskAdminUser(user: UserDocument): TelegramUserDTO {
 }
 
 function userFilter(q: string | undefined): Record<string, unknown> {
-  const filter: Record<string, unknown> = { telegramId: { $ne: null } };
+  const filter: Record<string, unknown> = { role: { $ne: "admin" } };
   const query = q?.trim();
   if (!query) return filter;
   if (query.includes("$") || query.includes("\0")) {
@@ -44,6 +44,7 @@ function userFilter(q: string | undefined): Record<string, unknown> {
     { firstName: rx },
     { lastName: rx },
     { name: rx },
+    { email: rx },
   ];
   const asNumber = Number(query);
   if (Number.isFinite(asNumber) && /^[0-9]+$/.test(query)) or.push({ telegramId: asNumber });
@@ -53,12 +54,12 @@ function userFilter(q: string | undefined): Record<string, unknown> {
   return filter;
 }
 
-async function requireTelegramUser(id: string): Promise<UserDocument> {
+async function requireListedUser(id: string): Promise<UserDocument> {
   if (!/^[a-fA-F0-9]{24}$/.test(id)) {
     throw new ApiError(400, "INVALID_ID", "User id is invalid");
   }
   const user = await UserModel.findById(id);
-  if (!user || user.telegramId == null) {
+  if (!user || user.role === "admin") {
     throw new ApiError(404, "USER_NOT_FOUND", "User not found");
   }
   return user;
@@ -66,10 +67,11 @@ async function requireTelegramUser(id: string): Promise<UserDocument> {
 
 export async function getAdminUserStats(): Promise<AdminUserStats> {
   const todayStart = startOfUtcDay(new Date());
+  const base = { role: { $ne: "admin" } };
   const [total, today, withPhone] = await Promise.all([
-    UserModel.countDocuments({ telegramId: { $ne: null } }),
-    UserModel.countDocuments({ telegramId: { $ne: null }, registeredAt: { $gte: todayStart } }),
-    UserModel.countDocuments({ telegramId: { $ne: null }, phone: { $exists: true, $nin: [null, ""] } }),
+    UserModel.countDocuments(base),
+    UserModel.countDocuments({ ...base, registeredAt: { $gte: todayStart } }),
+    UserModel.countDocuments({ ...base, phone: { $exists: true, $nin: [null, ""] } }),
   ]);
   return { total, today, withPhone };
 }
@@ -99,9 +101,7 @@ export async function listAdminUsers(input: {
     .lean();
 
   const slice = users.slice(0, input.limit);
-  const data: TelegramUserDTO[] = slice
-    .filter((user) => user.telegramId != null)
-    .map((user) => maskAdminUser(user as UserDocument));
+  const data: TelegramUserDTO[] = slice.map((user) => maskAdminUser(user as UserDocument));
 
   const last = slice.at(-1);
   const nextCursor =
@@ -113,11 +113,11 @@ export async function listAdminUsers(input: {
 }
 
 export async function getAdminUser(id: string): Promise<TelegramUserDTO> {
-  return maskAdminUser(await requireTelegramUser(id));
+  return maskAdminUser(await requireListedUser(id));
 }
 
 export async function revealUserPhone(id: string, actor: Actor, meta: RequestMeta): Promise<string> {
-  const user = await requireTelegramUser(id);
+  const user = await requireListedUser(id);
   if (!user.phone) throw new ApiError(404, "PHONE_MISSING", "User has no phone");
   await writeAuditLog({
     actorId: actor.id,
@@ -137,13 +137,13 @@ export async function setUserBlocked(
   actor: Actor,
   meta: RequestMeta,
 ): Promise<TelegramUserDTO> {
-  const existing = await requireTelegramUser(id);
+  const existing = await requireListedUser(id);
   const user = await UserModel.findOneAndUpdate(
-    { _id: existing._id, telegramId: { $ne: null } },
+    { _id: existing._id, role: { $ne: "admin" } },
     { $set: { isBlocked } },
     { new: true },
   );
-  if (!user || user.telegramId == null) {
+  if (!user) {
     throw new ApiError(404, "USER_NOT_FOUND", "User not found");
   }
   await writeAuditLog({
@@ -165,7 +165,10 @@ export async function notifyUser(
   actor: Actor,
   meta: RequestMeta,
 ): Promise<{ jobId: string }> {
-  const user = await requireTelegramUser(id);
+  const user = await requireListedUser(id);
+  if (typeof user.telegramId !== "number") {
+    throw new ApiError(422, "NO_TELEGRAM", "User has no Telegram linked");
+  }
   const text = publicText(message, 1000);
   if (!text) throw new ApiError(422, "EMPTY_MESSAGE", "Message is empty");
   const job = await enqueueJob("notify_user", {
@@ -191,12 +194,14 @@ const EXPORT_HEADERS = [
   "telegramId",
   "username",
   "name",
+  "email",
   "phoneMasked",
   "language",
   "isBlocked",
   "listingsCount",
   "createdAt",
   "source",
+  "googleLinked",
 ] as const;
 
 export async function exportAdminUsers(
@@ -209,21 +214,22 @@ export async function exportAdminUsers(
     .limit(EXPORT_LIMIT + 1)
     .lean();
   const truncated = users.length > EXPORT_LIMIT;
-  const rows = users.slice(0, EXPORT_LIMIT).flatMap((user) => {
-    if (user.telegramId == null) return [];
+  const rows = users.slice(0, EXPORT_LIMIT).map((user) => {
     const dto = maskAdminUser(user as UserDocument);
-    return [[
+    return [
       dto.id,
-      dto.telegramId,
+      dto.telegramId ?? "",
       dto.username ?? "",
       user.name,
+      dto.email ?? "",
       dto.phone ?? "",
       dto.language,
       dto.isBlocked,
       dto.listingsCount,
       dto.createdAt,
       dto.source,
-    ]];
+      dto.googleLinked ? "yes" : "no",
+    ];
   });
   await writeAuditLog({
     actorId: actor.id,

@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ListingGrid } from "@/components/listings/ListingGrid";
 import { ListingCardSkeleton } from "@/components/listings/ListingCardSkeleton";
+import { ListingGrid } from "@/components/listings/ListingGrid";
 import { SearchResultsClient } from "@/components/search/SearchResultsClient";
-import { countListings, searchListings } from "@/lib/data-access";
+import { cityCountRecord, getPopularCities, searchListings } from "@/lib/data-access";
 import { parseSearchParams } from "@/lib/search-params";
 
 type PageProps = {
@@ -24,9 +24,9 @@ export default async function ListingsPage({ params, searchParams }: PageProps) 
   setRequestLocale(locale);
   const raw = await searchParams;
   const filters = parseSearchParams(raw);
-  const [page, total] = await Promise.all([
+  const [page, cities] = await Promise.all([
     searchListings({ ...filters, limit: 12 }),
-    countListings(filters),
+    getPopularCities(filters.dealType),
   ]);
 
   return (
@@ -42,7 +42,8 @@ export default async function ListingsPage({ params, searchParams }: PageProps) 
       >
         <SearchResultsClient
           initialData={page.data}
-          initialTotal={total}
+          initialTotal={page.total}
+          initialCityCounts={cityCountRecord(cities)}
           initialCursor={page.nextCursor}
           initialFilters={filters}
         />

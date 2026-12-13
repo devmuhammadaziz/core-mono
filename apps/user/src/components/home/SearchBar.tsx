@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Building4, Location, SearchNormal1 } from "iconsax-react";
 import { useTranslations } from "next-intl";
 import type { CityId, DealType, District, RoomCount } from "@core/shared-types";
@@ -27,11 +27,17 @@ import { PriceRangePicker } from "@/components/search/PriceRangePicker";
 import { RoomsPicker } from "@/components/search/RoomsPicker";
 import { CITIES, COMPLEXES, DISTRICTS_BY_CITY, priceBoundsForDeal } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
-import { SEED_LISTINGS } from "@/lib/mock-data";
+import { loadCityStats } from "@/lib/public-listings";
 import { cn } from "@/lib/cn";
 import { trackEvent } from "@/lib/telemetry";
 
-export function SearchBar({ className }: { className?: string }) {
+type SearchBarProps = {
+  className?: string;
+  cityCounts?: Partial<Record<CityId, number>>;
+  dealCounts?: Partial<Record<DealType, number>>;
+};
+
+export function SearchBar({ className, cityCounts, dealCounts }: SearchBarProps) {
   const t = useTranslations("home");
   const td = useTranslations("listing");
   const router = useRouter();
@@ -57,39 +63,29 @@ export function SearchBar({ className }: { className?: string }) {
     setDealOpen(false);
   }
 
-  const cityCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const c of CITIES) map.set(c, 0);
-    for (const listing of SEED_LISTINGS) {
-      if (listing.dealType !== dealType) continue;
-      map.set(listing.city, (map.get(listing.city) ?? 0) + 1);
-    }
-    return map;
-  }, [dealType]);
+  const [liveCityCounts, setLiveCityCounts] = useState(cityCounts);
+  const skipCityFetch = useRef(Boolean(cityCounts));
 
-  const districtCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const listing of SEED_LISTINGS) {
-      if (listing.dealType !== dealType) continue;
-      const key = `${listing.city}:${listing.district}`;
-      map.set(key, (map.get(key) ?? 0) + 1);
+  useEffect(() => {
+    if (skipCityFetch.current) {
+      skipCityFetch.current = false;
+      return;
     }
-    return map;
+    let cancel = false;
+    void loadCityStats(dealType).then((rows) => {
+      if (cancel) return;
+      const next: Partial<Record<CityId, number>> = {};
+      for (const row of rows) {
+        if ((CITIES as readonly string[]).includes(row.city)) {
+          next[row.city as CityId] = row.listingCount;
+        }
+      }
+      setLiveCityCounts(next);
+    });
+    return () => {
+      cancel = true;
+    };
   }, [dealType]);
-
-  const complexCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const listing of SEED_LISTINGS) {
-      if (listing.dealType !== dealType) continue;
-      map.set(listing.complex, (map.get(listing.complex) ?? 0) + 1);
-    }
-    return map;
-  }, [dealType]);
-
-  const dealCount = useMemo(
-    () => SEED_LISTINGS.filter((l) => l.dealType === dealType).length,
-    [dealType]
-  );
 
   const whereItems = useMemo(
     () => [
@@ -98,14 +94,14 @@ export function SearchBar({ className }: { className?: string }) {
         label: t("anyCity"),
         group: t("citiesGroup"),
         icon: <Location size={20} color="currentColor" className="text-muted" />,
-        count: dealCount,
+        count: dealCounts?.[dealType],
       },
       ...CITIES.map((value) => ({
         value: `city:${value}`,
         label: td(`cities.${value}`),
         group: t("citiesGroup"),
         icon: <Location size={20} color="currentColor" className="text-muted" />,
-        count: cityCounts.get(value) ?? 0,
+        count: liveCityCounts?.[value],
       })),
       ...CITIES.flatMap((cityId) =>
         DISTRICTS_BY_CITY[cityId].map((value) => ({
@@ -113,7 +109,6 @@ export function SearchBar({ className }: { className?: string }) {
           label: `${td(`cities.${cityId}`)} · ${td(`districts.${value}`)}`,
           group: t("districtsGroup"),
           icon: <Location size={20} color="currentColor" className="text-muted" />,
-          count: districtCounts.get(`${cityId}:${value}`) ?? 0,
         }))
       ),
       ...COMPLEXES.map((name) => ({
@@ -121,10 +116,9 @@ export function SearchBar({ className }: { className?: string }) {
         label: name,
         group: t("complexesGroup"),
         icon: <Building4 size={20} color="currentColor" className="text-muted" />,
-        count: complexCounts.get(name) ?? 0,
       })),
     ],
-    [cityCounts, complexCounts, dealCount, districtCounts, t, td]
+    [dealCounts, dealType, liveCityCounts, t, td]
   );
 
   const whereValue = complex

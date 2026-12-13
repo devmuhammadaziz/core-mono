@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { getMe } from "@/lib/session";
-import { isRedirectError } from "@/lib/api-error";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -24,13 +22,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  try {
-    await getMe();
-  } catch (error) {
-    if (isRedirectError(error)) throw error;
-  }
-
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className="min-h-screen antialiased">

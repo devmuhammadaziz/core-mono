@@ -55,7 +55,7 @@ export async function storeListingPhoto(
     if (other) await unlink(other).catch(() => undefined);
   }
 
-  const url = `/api/v1/admin/media/listings/${id}/${index}`;
+  const url = `/api/v1/media/listings/${id}/${index}`;
   const updated = await BotListingModel.updateOne(
     { _id: id, deletedAt: null },
     { $set: { [`photos.${index}.url`]: url } },

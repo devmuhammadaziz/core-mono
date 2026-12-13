@@ -66,7 +66,9 @@ export function toListingItem(listing: BotListingDocument): AdminListingListItem
     address: listing.address,
     price: listing.price,
     contactPhoneMasked: masked(listing.contactPhone),
-    authorTelegramId: listing.authorTelegramId,
+    ...(typeof listing.authorTelegramId === "number"
+      ? { authorTelegramId: listing.authorTelegramId }
+      : {}),
     createdAt: iso(listing.createdAt) ?? new Date().toISOString(),
   };
   const publishedAt = iso(listing.publishedAt);

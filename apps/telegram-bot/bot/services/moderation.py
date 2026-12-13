@@ -28,13 +28,19 @@ async def send_moderation_package(
     post_lang = settings.channel_post_lang
     html_text = build_post_html(draft, lang=post_lang, code=None, include_id=False)
 
-    preview_ids = await preview_listing(
+    preview = await preview_listing(
         bot,
         settings.admin_chat_id,
         draft,
         html_text,
     )
-    anchor_id = preview_ids[0] if preview_ids else None
+    listing_id = str(listing.get("id") or "")
+    if preview.file_ids and listing_id:
+        try:
+            await api.bind_photo_file_ids(listing_id, preview.file_ids)
+        except Exception:
+            logger.exception("failed to bind preview photo file ids for %s", listing_id)
+    anchor_id = preview.message_ids[0] if preview.message_ids else None
 
     summary = _format_admin_summary(listing, user=user)
     kb = InlineKeyboardMarkup(
@@ -51,7 +57,6 @@ async def send_moderation_package(
         reply_markup=kb,
         reply_to_message_id=anchor_id,
     )
-    listing_id = str(listing.get("id") or "")
     if listing_id:
         remember(listing_id, sent.chat.id, sent.message_id)
         await api.set_moderation_message(

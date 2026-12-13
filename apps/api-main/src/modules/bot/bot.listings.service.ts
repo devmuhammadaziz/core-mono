@@ -156,6 +156,29 @@ export async function createBotListing(telegramId: number, draft: ListingDraft) 
   return toTelegramListingDTO(listing);
 }
 
+/** Persist Telegram file_ids for web photos after the bot uploads them. */
+export async function bindListingPhotoFileIds(id: string, fileIds: string[]) {
+  const listing = await BotListingModel.findOne({ _id: id, deletedAt: null });
+  if (!listing) {
+    throw new ApiError(404, "LISTING_NOT_FOUND", "Listing not found");
+  }
+  const next = fileIds.slice(0, 10);
+  let changed = false;
+  for (let index = 0; index < listing.photos.length && index < next.length; index += 1) {
+    const fileId = next[index]?.trim();
+    if (!fileId) continue;
+    const current = listing.photos[index]?.tgFileId ?? "";
+    if (current === fileId) continue;
+    listing.photos[index]!.tgFileId = fileId;
+    changed = true;
+  }
+  if (changed) {
+    listing.markModified("photos");
+    await listing.save();
+  }
+  return toTelegramListingDTO(listing);
+}
+
 export async function getBotListing(id: string) {
   const listing = await BotListingModel.findById(id);
   if (!listing) {

@@ -103,6 +103,13 @@ export const withdrawBodySchema = t.Object({
   telegramId: t.Number(),
 });
 
+export const photoFileIdsBodySchema = t.Object({
+  fileIds: t.Array(t.String({ minLength: 20, maxLength: 256 }), {
+    minItems: 1,
+    maxItems: 10,
+  }),
+});
+
 export const userListingsQuerySchema = t.Object({
   limit: t.Optional(t.Numeric({ minimum: 1, maximum: 24 })),
 });

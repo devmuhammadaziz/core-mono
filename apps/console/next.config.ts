@@ -7,6 +7,10 @@ const scriptSrc = ["'self'", "'unsafe-inline'", isProd ? "" : "'unsafe-eval'"].f
 const nextConfig: NextConfig = {
   transpilePackages: ["@core/shared-types"],
   devIndicators: false,
+  // iconsax + recharts barrels otherwise explode the client graph on every console route.
+  experimental: {
+    optimizePackageImports: ["iconsax-react", "recharts", "date-fns"],
+  },
   async headers() {
     return [
       {

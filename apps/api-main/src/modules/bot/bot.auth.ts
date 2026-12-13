@@ -11,6 +11,14 @@ function tokensEqual(provided: string, expected: string): boolean {
   return timingSafeEqual(a, b);
 }
 
+export function verifyServiceToken(provided: string | null): boolean {
+  const expected = process.env.SERVICE_TOKEN;
+  if (!expected || !provided) {
+    return false;
+  }
+  return tokensEqual(provided, expected);
+}
+
 // Scoped applies this check only to routes registered on the instance that uses the plugin.
 export const botAuthPlugin = new Elysia({ name: "bot-service-auth" }).onBeforeHandle(
   { as: "scoped" },

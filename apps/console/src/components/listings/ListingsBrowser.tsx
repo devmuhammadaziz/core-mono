@@ -25,7 +25,6 @@ const TONE: Record<BotListingStatus, StatusTone> = {
 };
 
 const NEXT: Record<Exclude<BulkAction, "delete">, BotListingStatus> = {
-  approve: "PUBLISHING",
   reject: "REJECTED",
   withdraw: "WITHDRAWN",
 };

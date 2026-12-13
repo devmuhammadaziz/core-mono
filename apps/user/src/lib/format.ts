@@ -1,4 +1,4 @@
-import type { FurnishLevel, RoomCount } from "@core/shared-types";
+import type { FurnishLevel } from "@core/shared-types";
 
 const NBSP = "\u00a0";
 
@@ -30,10 +30,11 @@ export function formatFloor(floor: number, totalFloors: number): string {
 }
 
 export function formatRoomsLabel(
-  rooms: RoomCount,
+  rooms: number,
   labels: { studio: string; rooms: string }
 ): string {
-  if (rooms === 0) return labels.studio;
+  if (rooms <= 0) return labels.studio;
+  if (rooms >= 5) return `5+${NBSP}${labels.rooms}`;
   return `${rooms}${NBSP}${labels.rooms}`;
 }
 

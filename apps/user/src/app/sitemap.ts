@@ -1,8 +1,28 @@
 import type { MetadataRoute } from "next";
-import { SEED_LISTINGS } from "@/lib/mock-data";
 import { SITE_URL } from "@/lib/constants";
+import { apiBase } from "@/lib/api-client";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+type ListingRow = { id?: string; publishedAt?: string; createdAt?: string };
+
+async function listingIds(): Promise<Array<{ id: string; lastModified: Date }>> {
+  try {
+    const response = await fetch(`${apiBase()}/api/v1/listings?limit=24&sort=newest`, {
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) return [];
+    const payload = (await response.json()) as { data?: ListingRow[] };
+    if (!Array.isArray(payload.data)) return [];
+    return payload.data.flatMap((row) => {
+      if (typeof row.id !== "string") return [];
+      const stamp = row.publishedAt ?? row.createdAt;
+      return [{ id: row.id, lastModified: stamp ? new Date(stamp) : new Date() }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const locales = ["ru", "kk", "en"] as const;
   const staticPaths = [
     "",
@@ -10,7 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/favorites",
     "/post",
     "/login",
-    "/profile",
+    "/dashboard",
     "/landlords",
     "/pricing",
     "/how-it-works",
@@ -21,6 +41,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/privacy",
   ];
 
+  const listings = await listingIds();
   const entries: MetadataRoute.Sitemap = [];
   for (const locale of locales) {
     for (const path of staticPaths) {
@@ -31,10 +52,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: path === "" ? 1 : 0.7,
       });
     }
-    for (const listing of SEED_LISTINGS) {
+    for (const listing of listings) {
       entries.push({
         url: `${SITE_URL}/${locale}/listings/${listing.id}`,
-        lastModified: new Date(listing.publishedAt),
+        lastModified: listing.lastModified,
         changeFrequency: "daily",
         priority: 0.6,
       });

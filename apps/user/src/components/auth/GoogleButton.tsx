@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
-import { signInWithGoogle } from "@/lib/mock-db";
+import { apiBase } from "@/lib/api-client";
 
-type GoogleButtonProps = { onSuccess?: () => void };
+type GoogleButtonProps = {
+  nextPath?: string;
+};
 
 function GoogleMark() {
   return (
@@ -19,19 +20,18 @@ function GoogleMark() {
   );
 }
 
-export function GoogleButton({ onSuccess }: GoogleButtonProps) {
+export function GoogleButton({ nextPath }: GoogleButtonProps) {
   const t = useTranslations("auth");
   const [loading, setLoading] = useState(false);
 
-  async function handleClick() {
+  function handleClick() {
+    const next =
+      nextPath ??
+      (typeof window === "undefined" ? "/dashboard" : `${window.location.pathname}${window.location.search}`);
+    const url = new URL("/auth/google", apiBase());
+    url.searchParams.set("next", next);
     setLoading(true);
-    try {
-      await signInWithGoogle();
-      toast.success(t("welcome"));
-      onSuccess?.();
-    } finally {
-      setLoading(false);
-    }
+    window.location.assign(url.toString());
   }
 
   return (

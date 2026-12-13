@@ -4,8 +4,6 @@ import { getMe } from "@/lib/session";
 import { safeNextPath } from "@/lib/safe-next";
 import { AppShell } from "@/components/shell/AppShell";
 
-export const dynamic = "force-dynamic";
-
 export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();
   if (!me) {

@@ -10,10 +10,9 @@ import { messageOf } from "@/lib/api-error";
 import { bffJson } from "@/lib/bff-client";
 import { readBulk } from "@/lib/readers";
 
-type Action = "approve" | "reject" | "withdraw" | "delete";
+type Action = "reject" | "withdraw" | "delete";
 
 const NEXT: Record<Action, BotListingStatus | "deleted"> = {
-  approve: "PUBLISHING",
   reject: "REJECTED",
   withdraw: "WITHDRAWN",
   delete: "deleted",
@@ -29,7 +28,7 @@ export function BulkBar({
   onResult: (action: Action, result: AdminBulkResult) => void;
 }) {
   const [reasonOpen, setReasonOpen] = useState(false);
-  const [confirm, setConfirm] = useState<Exclude<Action, "approve" | "reject"> | null>(null);
+  const [confirm, setConfirm] = useState<Exclude<Action, "reject"> | null>(null);
   const [loading, setLoading] = useState(false);
   const tooMany = ids.length > 20;
 
@@ -58,7 +57,6 @@ export function BulkBar({
     <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-float">
       <p className="text-sm font-medium text-ink">{ids.length} selected{tooMany ? " · first 20 will be used" : ""}</p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={ids.length === 0 || loading} loading={loading} onClick={() => void run("approve")}>Approve</Button>
         <Button size="sm" variant="danger" disabled={ids.length === 0 || loading} onClick={() => setReasonOpen(true)}>Reject</Button>
         <Button size="sm" variant="secondary" disabled={ids.length === 0 || loading} onClick={() => setConfirm("withdraw")}>Withdraw</Button>
         <Button size="sm" variant="secondary" disabled={ids.length === 0 || loading} onClick={() => setConfirm("delete")}>Delete</Button>

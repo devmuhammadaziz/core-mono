@@ -1,87 +1,88 @@
-import type {
-  CityId,
-  CityStat,
-  DistrictStat,
-  Listing,
-  ListingSearchParams,
-  ListingsPage,
-} from "@core/shared-types";
-import { CITIES, DISTRICTS_BY_CITY, PAGE_SIZE } from "./constants";
-import { districtPhoto, heroPhoto, SEED_LISTINGS, toCard } from "./mock-data";
-import { filterListings, paginate } from "./mock-db/filters";
+import { unstable_cache } from "next/cache";
+import type { CityId, CityStat, DealType, ListingSearchParams } from "@core/shared-types";
+import { CITIES } from "@core/shared-types";
+import { cityTile, HERO_PHOTO } from "./city-photos";
+import type { DetailModel, ListingCardView } from "./listing-map";
+import {
+  loadCityStats,
+  loadListing,
+  loadListingCount,
+  loadListings,
+  type ListingsResult,
+} from "./public-listings";
 
-export type ListingCardView = ReturnType<typeof toCard>;
+export type { ListingCardView, DetailModel };
 
-export function getHeroPhoto() {
-  return heroPhoto();
+export function getHeroPhoto(): string {
+  return HERO_PHOTO;
 }
 
 export async function getFreshListings(limit = 8): Promise<ListingCardView[]> {
-  return filterListings(SEED_LISTINGS, { sort: "newest" })
-    .slice(0, limit)
-    .map(toCard);
+  return unstable_cache(
+    async () => {
+      const page = await loadListings({ sort: "newest", limit });
+      return page.data;
+    },
+    ["fresh-listings", String(limit)],
+    { revalidate: 60, tags: ["listings"] },
+  )();
 }
 
-export async function getPopularDistricts(): Promise<DistrictStat[]> {
-  const active = SEED_LISTINGS.filter((l) => l.status === "ACTIVE");
-  const districts = DISTRICTS_BY_CITY.astana;
-  return districts.map((district, index) => ({
-    city: "astana" as CityId,
-    district,
-    listingCount: active.filter((l) => l.city === "astana" && l.district === district).length,
-    photo: districtPhoto(district, index),
-  }));
+function isCityId(value: string): value is CityId {
+  return (CITIES as readonly string[]).includes(value);
 }
 
-export async function getPopularCities(): Promise<CityStat[]> {
-  const active = SEED_LISTINGS.filter((l) => l.status === "ACTIVE");
-  return CITIES.map((city, index) => ({
+async function popularCitiesUncached(dealType?: DealType): Promise<CityStat[]> {
+  const rows = await loadCityStats(dealType);
+  const byCity = new Map(rows.map((row) => [row.city, row.listingCount]));
+  return CITIES.map((city) => ({
     city,
-    listingCount: active.filter((l) => l.city === city).length,
-    photo: districtPhoto(DISTRICTS_BY_CITY[city][0] ?? "esil", index),
-  })).sort((a, b) => b.listingCount - a.listingCount);
+    listingCount: byCity.get(city) ?? 0,
+    photo: cityTile(city),
+  }))
+    .filter((row) => isCityId(row.city))
+    .sort((a, b) => b.listingCount - a.listingCount);
 }
 
-export async function searchListings(
-  params: ListingSearchParams = {}
-): Promise<ListingsPage> {
-  const filtered = filterListings(SEED_LISTINGS, params);
-  return paginate(filtered, params.cursor, params.limit ?? PAGE_SIZE);
+export async function getPopularCities(dealType?: DealType): Promise<CityStat[]> {
+  const key = dealType ?? "all";
+  return unstable_cache(() => popularCitiesUncached(dealType), ["popular-cities", key], {
+    revalidate: 60,
+    tags: ["listings", "city-stats"],
+  })();
 }
 
-export async function countListings(
-  params: ListingSearchParams = {}
-): Promise<number> {
-  return filterListings(SEED_LISTINGS, params).length;
+export async function getActiveListingCount(dealType?: DealType): Promise<number> {
+  const key = dealType ?? "all";
+  return unstable_cache(() => loadListingCount(dealType), ["listing-count", key], {
+    revalidate: 60,
+    tags: ["listings"],
+  })();
 }
 
-export async function getListingById(id: string): Promise<Listing | null> {
-  return SEED_LISTINGS.find((item) => item.id === id) ?? null;
+export async function searchListings(params: ListingSearchParams = {}): Promise<ListingsResult> {
+  return loadListings(params);
 }
 
-export async function getSimilarListings(
-  id: string,
-  limit = 4
-): Promise<ListingCardView[]> {
+export async function getListingById(id: string): Promise<DetailModel | null> {
+  return loadListing(id);
+}
+
+export async function getSimilarListings(id: string, limit = 4): Promise<ListingCardView[]> {
   const current = await getListingById(id);
   if (!current) return [];
-  return filterListings(SEED_LISTINGS, {
+  const page = await loadListings({
     dealType: current.dealType,
     city: current.city,
     district: current.district,
     sort: "newest",
-  })
-    .filter((item) => item.id !== id)
-    .slice(0, limit)
-    .map(toCard);
+    limit: Math.min(limit + 1, 24),
+  });
+  return page.data.filter((item) => item.id !== id).slice(0, limit);
 }
 
-export function isNewToday(iso: string): boolean {
-  const created = new Date(iso);
-  const now = new Date();
-  return (
-    created.getFullYear() === now.getFullYear() &&
-    created.getMonth() === now.getMonth() &&
-    created.getDate() === now.getDate()
-  );
+export function cityCountRecord(cities: CityStat[]): Partial<Record<CityId, number>> {
+  const record: Partial<Record<CityId, number>> = {};
+  for (const city of cities) record[city.city] = city.listingCount;
+  return record;
 }

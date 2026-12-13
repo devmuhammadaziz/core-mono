@@ -7,3 +7,7 @@ class RegistrationFSM(StatesGroup):
     language = State()
     phone = State()
 
+
+class WebAuthFSM(StatesGroup):
+    phone = State()
+

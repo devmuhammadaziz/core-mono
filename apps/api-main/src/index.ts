@@ -10,6 +10,9 @@ import { usersRoutes } from "./routes/users";
 import { adminRoutes } from "./routes/admin";
 import { adminUsersRoutes } from "./modules/admin/admin.users.routes";
 import { adminAuthRoutes } from "./modules/admin-auth/admin-auth.routes";
+import { userAuthRoutes } from "./modules/user-auth/user-auth.routes";
+import { publicListingsRoutes } from "./modules/listings/listings.routes";
+import { adminSupportRoutes } from "./modules/support/support.routes";
 import { seedDefaultAdmin } from "./modules/admin-auth/admin-auth.service";
 import { adminAuditRoutes } from "./modules/admin-audit/admin-audit.routes";
 import { adminDashboardRoutes } from "./modules/admin-data/dashboard.routes";
@@ -17,7 +20,7 @@ import { adminListingsRoutes } from "./modules/admin-data/admin-listings.routes"
 import { adminSearchRoutes } from "./modules/admin-data/admin-search.routes";
 import { adminMetricsRoutes } from "./modules/admin-metrics/admin-metrics.routes";
 import { adminBroadcastRoutes } from "./modules/broadcasts/broadcasts.routes";
-import { adminMediaRoutes } from "./modules/media/media.routes";
+import { adminMediaRoutes, publicMediaRoutes } from "./modules/media/media.routes";
 import { adminSettingsRoutes, publicConfigRoutes } from "./modules/settings/settings.routes";
 import { metricsPlugin } from "./plugins/metrics";
 import { botRoutes } from "./modules/bot";
@@ -60,11 +63,15 @@ app
   .use(metricsPlugin)
   .use(healthRoutes)
   .use(authRoutes)
+  .use(userAuthRoutes)
+  .use(publicListingsRoutes)
+  .use(publicMediaRoutes)
   .use(postsRoutes)
   .use(usersRoutes)
   .use(adminRoutes)
   .use(botRoutes)
   .use(adminAuthRoutes)
+  .use(adminSupportRoutes)
   .use(adminUsersRoutes)
   .use(adminSettingsRoutes)
   .use(adminBroadcastRoutes)

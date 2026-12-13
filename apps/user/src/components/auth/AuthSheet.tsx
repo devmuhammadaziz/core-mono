@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/routing";
 import {
   Dialog,
   DialogBody,
@@ -17,9 +18,8 @@ import {
 } from "@/components/ui/Drawer";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { useMounted } from "@/hooks/useMounted";
-import { GoogleButton } from "./GoogleButton";
-import { TelegramButton } from "./TelegramButton";
-import { EmailForm } from "./EmailForm";
+import type { PublicUser } from "@/lib/auth";
+import { AuthPanel } from "./AuthPanel";
 
 type AuthSheetProps = {
   open: boolean;
@@ -28,23 +28,6 @@ type AuthSheetProps = {
   onSuccess?: () => void;
 };
 
-function AuthBody({ onDone }: { onDone: () => void }) {
-  const t = useTranslations("auth");
-  return (
-    <div className="space-y-4 pb-2">
-      <GoogleButton onSuccess={onDone} />
-      <TelegramButton onSuccess={onDone} />
-      <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
-        <span className="h-px flex-1 bg-border" />
-        {t("or")}
-        <span className="h-px flex-1 bg-border" />
-      </div>
-      <EmailForm onSuccess={onDone} />
-      <p className="text-xs leading-5 text-muted">{t("legal")}</p>
-    </div>
-  );
-}
-
 export function AuthSheet({
   open,
   onOpenChange,
@@ -52,15 +35,28 @@ export function AuthSheet({
   onSuccess,
 }: AuthSheetProps) {
   const t = useTranslations("auth");
+  const locale = useLocale();
+  const router = useRouter();
   const mounted = useMounted();
   const isDesktop = useIsDesktop();
+  const nextPath = intent === "post" ? `/${locale}/post` : undefined;
 
-  function done() {
+  function finish(user: PublicUser | null) {
     onOpenChange(false);
-    onSuccess?.();
+    if (!user || !user.onboardingCompleted) {
+      router.push("/onboarding");
+      return;
+    }
+    if (onSuccess) {
+      onSuccess();
+      return;
+    }
+    if (intent === "post") router.push("/post");
   }
 
   if (!mounted) return null;
+
+  const body = open ? <AuthPanel nextPath={nextPath} onAuthenticated={finish} /> : null;
 
   if (isDesktop) {
     return (
@@ -70,9 +66,7 @@ export function AuthSheet({
             <DialogTitle>{t("title")}</DialogTitle>
             <p className="mt-1 text-sm text-muted">{t(`intents.${intent}`)}</p>
           </DialogHeader>
-          <DialogBody>
-            <AuthBody onDone={done} />
-          </DialogBody>
+          <DialogBody>{body}</DialogBody>
         </DialogContent>
       </Dialog>
     );
@@ -85,9 +79,7 @@ export function AuthSheet({
           <DrawerTitle>{t("title")}</DrawerTitle>
           <p className="mt-1 text-sm text-muted">{t(`intents.${intent}`)}</p>
         </DrawerHeader>
-        <DrawerBody>
-          <AuthBody onDone={done} />
-        </DrawerBody>
+        <DrawerBody>{body}</DrawerBody>
       </DrawerContent>
     </Drawer>
   );

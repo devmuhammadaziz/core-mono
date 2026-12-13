@@ -48,14 +48,14 @@ export function ListingSheet({
   });
   const listing = detail.data;
 
-  async function act(kind: "approve" | "reject" | "withdraw" | "delete", reason?: string) {
+  async function act(kind: "reject" | "withdraw" | "delete", reason?: string) {
     if (!id) return;
     setBusy(kind);
     try {
       if (kind === "delete") await bffJson(`listings/${id}`, { method: "DELETE" });
       else if (kind === "reject") await bffJson(`listings/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) });
       else await bffJson(`listings/${id}/${kind}`, { method: "POST" });
-      toast.success(kind === "approve" ? "Approved" : kind === "reject" ? "Rejected" : kind === "withdraw" ? "Withdrawn" : "Deleted");
+      toast.success(kind === "reject" ? "Rejected" : kind === "withdraw" ? "Withdrawn" : "Deleted");
       setReasonOpen(false);
       setConfirmDelete(false);
       onChanged();
@@ -76,7 +76,6 @@ export function ListingSheet({
         {listing ? (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2">
-              {listing.status === "PENDING_REVIEW" ? <Button size="sm" loading={busy === "approve"} onClick={() => void act("approve")}>Approve</Button> : null}
               {listing.status === "PENDING_REVIEW" || listing.status === "PUBLISHING" ? <Button size="sm" variant="danger" onClick={() => setReasonOpen(true)}>Reject</Button> : null}
               {listing.status === "PENDING_REVIEW" || listing.status === "PUBLISHING" || listing.status === "ACTIVE" ? (
                 <Button size="sm" variant="secondary" loading={busy === "withdraw"} onClick={() => void act("withdraw")}>Withdraw</Button>

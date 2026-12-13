@@ -52,14 +52,15 @@ def listing_to_draft(listing: dict[str, Any]) -> dict[str, Any]:
     for photo in listing.get("photos") or []:
         if not isinstance(photo, dict):
             continue
-        photos.append(
-            {
-                "tg_file_id": photo.get("tgFileId"),
-                "tg_file_unique_id": photo.get("tgFileUniqueId"),
-                "width": photo.get("width"),
-                "height": photo.get("height"),
-            },
-        )
+        item: dict[str, Any] = {
+            "tg_file_id": photo.get("tgFileId"),
+            "tg_file_unique_id": photo.get("tgFileUniqueId"),
+            "width": photo.get("width"),
+            "height": photo.get("height"),
+        }
+        if photo.get("url"):
+            item["url"] = photo.get("url")
+        photos.append(item)
 
     draft: dict[str, Any] = {
         "deal_type": listing.get("dealType"),

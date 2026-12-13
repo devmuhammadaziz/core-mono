@@ -10,7 +10,7 @@ import { CITIES } from "@core/shared-types";
 
 const botPhotoSchema = new Schema(
   {
-    tgFileId: { type: String, required: true },
+    tgFileId: { type: String, default: "" },
     tgFileUniqueId: { type: String, required: true },
     width: { type: Number },
     height: { type: Number },
@@ -60,8 +60,8 @@ const botListingSchema = new Schema(
     whatsapp: { type: Boolean, default: false },
     telegramUsername: { type: String, trim: true },
     authorId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    authorTelegramId: { type: Number, required: true, index: true },
-    source: { type: String, enum: ["telegram"], default: "telegram" },
+    authorTelegramId: { type: Number, index: true },
+    source: { type: String, enum: ["telegram", "web"], default: "telegram" },
     status: {
       type: String,
       enum: [

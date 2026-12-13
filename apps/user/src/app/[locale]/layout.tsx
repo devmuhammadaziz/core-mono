@@ -10,7 +10,7 @@ import { SiteBanner } from "@/components/layout/SiteBanner";
 import { BANNER_DISMISS_COOKIE, dismissedBannerIds, loadPublicNotices } from "@/lib/public-config";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { Footer } from "@/components/layout/Footer";
-import { MockStoreHydration } from "@/components/layout/MockStoreHydration";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { TelemetryProvider } from "@/components/TelemetryProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { TooltipProvider } from "@/components/ui/Tooltip";
@@ -79,18 +79,19 @@ export default async function LocaleLayout({
     <html lang={locale} className={inter.variable}>
       <body className="min-h-screen bg-surface font-sans text-ink antialiased">
         <NextIntlClientProvider messages={messages}>
-          <TooltipProvider delayDuration={200}>
-            <MockStoreHydration />
-            <TelemetryProvider />
-            <Suspense fallback={null}>
-              <SiteBannerSlot locale={locale} />
-            </Suspense>
-            <Header />
-            <main className="pb-24 md:pb-0">{children}</main>
-            <Footer />
-            <BottomTabBar />
-            <ToastProvider />
-          </TooltipProvider>
+          <AuthProvider initialUser={null}>
+            <TooltipProvider delayDuration={200}>
+              <TelemetryProvider />
+              <Suspense fallback={null}>
+                <SiteBannerSlot locale={locale} />
+              </Suspense>
+              <Header />
+              <main className="pb-24 md:pb-0">{children}</main>
+              <Footer />
+              <BottomTabBar />
+              <ToastProvider />
+            </TooltipProvider>
+          </AuthProvider>
         </NextIntlClientProvider>
       </body>
     </html>

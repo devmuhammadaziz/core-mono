@@ -5,11 +5,13 @@ import {
   claimPublishBodySchema,
   createListingBodySchema,
   listingIdParamSchema,
+  photoFileIdsBodySchema,
   publishedBodySchema,
   rejectBodySchema,
   withdrawBodySchema,
 } from "./bot.schema";
 import {
+  bindListingPhotoFileIds,
   claimPublishListing,
   createBotListing,
   getBotListing,
@@ -46,6 +48,18 @@ export const botListingsRoutes = new Elysia()
       }
     },
     { params: listingIdParamSchema }
+  )
+  .post(
+    "/listings/:id/photo-file-ids",
+    async ({ params, body }) => {
+      try {
+        const data = await bindListingPhotoFileIds(params.id, body.fileIds);
+        return { data };
+      } catch (error) {
+        return handleRouteError(error);
+      }
+    },
+    { params: listingIdParamSchema, body: photoFileIdsBodySchema }
   )
   .post(
     "/listings/:id/claim-publish",

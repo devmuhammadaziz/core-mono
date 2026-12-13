@@ -3,46 +3,49 @@
 import { useEffect, useState } from "react";
 import { Heart } from "iconsax-react";
 import { useTranslations } from "next-intl";
-import type { ListingCardDTO } from "@core/shared-types";
+import type { ListingCardView } from "@/lib/listing-map";
 import { Link } from "@/i18n/routing";
 import { AuthSheet } from "@/components/auth/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ClientListingCard } from "@/components/listings/ClientListingCard";
 import { ListingCardSkeleton } from "@/components/listings/ListingCardSkeleton";
-import { getFavoriteListings } from "@/lib/mock-db";
-import { useMockStore } from "@/lib/mock-db/store";
+import { loadFavoriteCards, onFavoritesChanged } from "@/lib/account-api";
 
 export default function FavoritesPage() {
   const t = useTranslations("favoritesPage");
-  const session = useMockStore((s) => s.session);
-  const favorites = useMockStore((s) => s.favorites);
-  const [items, setItems] = useState<ListingCardDTO[]>([]);
+  const [items, setItems] = useState<ListingCardView[]>([]);
   const [loading, setLoading] = useState(true);
+  const [guest, setGuest] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    let cancelled = false;
+    let cancel = false;
     async function load() {
-      if (!session) {
-        setItems([]);
-        setLoading(false);
-        return;
-      }
       setLoading(true);
-      const data = await getFavoriteListings();
-      if (!cancelled) {
+      const data = await loadFavoriteCards();
+      if (cancel) return;
+      if (data === "unauthorized") {
+        setGuest(true);
+        setItems([]);
+      } else {
+        setGuest(false);
         setItems(data);
-        setLoading(false);
       }
+      setLoading(false);
     }
     void load();
+    const unsubscribe = onFavoritesChanged(() => {
+      if (!cancel) void load();
+    });
     return () => {
-      cancelled = true;
+      cancel = true;
+      unsubscribe();
     };
-  }, [session, favorites]);
+  }, [version]);
 
-  if (!session) {
+  if (!loading && guest) {
     return (
       <div className="mx-auto max-w-[1280px] px-4 py-10 md:px-6">
         <EmptyState
@@ -52,7 +55,12 @@ export default function FavoritesPage() {
           actionLabel={t("signIn")}
           onAction={() => setAuthOpen(true)}
         />
-        <AuthSheet open={authOpen} onOpenChange={setAuthOpen} intent="favorite" />
+        <AuthSheet
+          open={authOpen}
+          onOpenChange={setAuthOpen}
+          intent="favorite"
+          onSuccess={() => setVersion((value) => value + 1)}
+        />
       </div>
     );
   }

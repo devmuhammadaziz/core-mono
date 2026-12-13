@@ -479,24 +479,27 @@ export type MinTerm = "1" | "3" | "6" | "12" | "any";
 
 export interface TelegramUserDTO {
   id: string;
-  telegramId: number;
+  telegramId?: number;
   username?: string;
   firstName?: string;
   lastName?: string;
+  name?: string;
+  email?: string;
   phone?: string;
   phoneVerified: boolean;
-  language: BotLanguage;
-  source: "telegram" | "web";
+  language: BotLanguage | "en";
+  source: "telegram" | "web" | "google";
   role: UserRole;
   isBlocked: boolean;
   listingsCount: number;
+  googleLinked?: boolean;
   lastSeenAt?: string;
   registeredAt?: string;
   createdAt: string;
 }
 
 export interface BotPhoto {
-  tgFileId: string;
+  tgFileId?: string;
   tgFileUniqueId: string;
   width?: number;
   height?: number;
@@ -541,8 +544,8 @@ export interface TelegramListingDTO {
   whatsapp: boolean;
   telegramUsername?: string;
   authorId: string;
-  authorTelegramId: number;
-  source: "telegram";
+  authorTelegramId?: number;
+  source: "telegram" | "web";
   status: BotListingStatus;
   rejectReason?: string;
   channelMessageIds?: number[];
@@ -840,7 +843,7 @@ export interface AdminListingListItem {
   address: string;
   price: number;
   contactPhoneMasked: string;
-  authorTelegramId: number;
+  authorTelegramId?: number;
   createdAt: string;
   publishedAt?: string;
   deletedAt?: string;

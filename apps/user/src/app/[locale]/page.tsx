@@ -1,4 +1,4 @@
-import { ArrowRight2 } from "iconsax-react";
+import { ArrowRight2, SearchStatus } from "iconsax-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/routing";
 import { HomeHero } from "@/components/home/HomeHero";
@@ -9,7 +9,13 @@ import { TelegramBand } from "@/components/home/TelegramBand";
 import { LandlordBanner } from "@/components/home/LandlordBanner";
 import { RecentlyViewed } from "@/components/home/RecentlyViewed";
 import { ListingGrid } from "@/components/listings/ListingGrid";
-import { getFreshListings, getPopularCities } from "@/lib/data-access";
+import { EmptyState } from "@/components/ui/EmptyState";
+import {
+  cityCountRecord,
+  getActiveListingCount,
+  getFreshListings,
+  getPopularCities,
+} from "@/lib/data-access";
 
 type HomePageProps = {
   params: Promise<{ locale: string }>;
@@ -21,14 +27,22 @@ export default async function HomePage({ params }: HomePageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
-  const [fresh, cities] = await Promise.all([
+  const [fresh, cities, rentCities, total, rentTotal, saleTotal] = await Promise.all([
     getFreshListings(8),
     getPopularCities(),
+    getPopularCities("rent"),
+    getActiveListingCount(),
+    getActiveListingCount("rent"),
+    getActiveListingCount("sale"),
   ]);
 
   return (
     <>
-      <HomeHero />
+      <HomeHero
+        total={total}
+        cityCounts={cityCountRecord(rentCities)}
+        dealCounts={{ rent: rentTotal, sale: saleTotal }}
+      />
       <CategoryRail />
       <section className="bg-surface py-14 md:py-[88px]">
         <div className="mx-auto max-w-[1280px] space-y-6 px-4 md:px-6 xl:px-8">
@@ -44,7 +58,15 @@ export default async function HomePage({ params }: HomePageProps) {
               <ArrowRight2 size={16} color="currentColor" variant="Linear" aria-hidden />
             </Link>
           </div>
-          <ListingGrid listings={fresh} railOnMobile />
+          {fresh.length === 0 ? (
+            <EmptyState
+              icon={<SearchStatus size={24} color="currentColor" variant="Bold" />}
+              title={t("emptyTitle")}
+              description={t("emptyBody")}
+            />
+          ) : (
+            <ListingGrid listings={fresh} railOnMobile />
+          )}
         </div>
       </section>
       <PopularDistricts cities={cities} />

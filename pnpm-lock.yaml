@@ -160,6 +160,9 @@ importers:
 
   apps/user:
     dependencies:
+      '@core/listing-flow':
+        specifier: workspace:*
+        version: link:../../packages/listing-flow
       '@core/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -260,6 +263,16 @@ importers:
       tailwindcss:
         specifier: ^4.1.10
         version: 4.3.5
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+
+  packages/listing-flow:
+    dependencies:
+      '@core/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+    devDependencies:
       typescript:
         specifier: ^5.8.3
         version: 5.9.3

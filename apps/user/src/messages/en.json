@@ -5,7 +5,7 @@
   },
   "nav": {
     "main": "Main navigation",
-    "sale": "Buy",
+    "sale": "Sale",
     "rent": "Rent",
     "favorites": "Favorites",
     "post": "Post a listing",
@@ -13,9 +13,11 @@
     "profile": "Profile",
     "landlords": "For owners",
     "myListings": "My listings",
-    "alerts": "Alerts",
+    "alerts": "Notifications",
     "settings": "Settings",
-    "logout": "Log out"
+    "logout": "Log out",
+    "dashboard": "Dashboard",
+    "account": "Account menu"
   },
   "tabs": {
     "label": "Mobile navigation",
@@ -31,7 +33,7 @@
   "footer": {
     "tagline": "Rent and buy homes in Kazakhstan — in one place.",
     "explore": "Explore",
-    "sale": "Buy",
+    "sale": "Sale",
     "rent": "Rent",
     "post": "Post a listing",
     "favorites": "Favorites",
@@ -48,12 +50,14 @@
     "rights": "All rights reserved."
   },
   "home": {
-    "eyebrow": "Kazakhstan · 2 400+ listings",
+    "eyebrow": "Kazakhstan · {count} listings",
+    "emptyTitle": "No listings yet",
+    "emptyBody": "Fresh apartments show up here after they pass review.",
     "headline": "Find your home in Kazakhstan",
-    "subtitle": "Rent or buy — clean listings and direct owner contact.",
+    "subtitle": "Rent and sale — clear listings and direct owner contact.",
     "dealType": "Type",
     "dealRent": "Rent",
-    "dealSale": "Buy",
+    "dealSale": "Sale",
     "where": "Where",
     "district": "District",
     "anyDistrict": "Any district",
@@ -192,7 +196,8 @@
     "add": "Add to favorites",
     "remove": "Remove from favorites",
     "added": "Added to favorites",
-    "removed": "Removed from favorites"
+    "removed": "Removed from favorites",
+    "error": "Could not update favorites"
   },
   "favoritesPage": {
     "title": "Favorites",
@@ -232,6 +237,94 @@
       "invalid": "Invalid email or password",
       "exists": "Email already registered",
       "generic": "Something went wrong"
+    },
+    "waitingTitle": "Waiting for Telegram",
+    "waitingBody": "Open the bot and confirm sign-in. This page updates on its own.",
+    "openTelegram": "Open Telegram",
+    "waitingHint": "Keep this window open.",
+    "expiredTitle": "Link expired",
+    "expiredBody": "Start again to get a new Telegram link.",
+    "tryAgain": "Try again",
+    "conflictTitle": "This Telegram is already linked",
+    "conflictBody": "This account is connected to another Jayla profile. Send a note and we will help.",
+    "supportName": "Your name",
+    "supportMessage": "Message",
+    "supportSend": "Send",
+    "supportSent": "Message sent. We will reply soon.",
+    "supportError": "Could not send. Try again.",
+    "back": "Back"
+  },
+  "onboarding": {
+    "title": "Finish your profile",
+    "step": "Step {current} of {total}",
+    "nameTitle": "What should we call you?",
+    "nameLabel": "Name",
+    "phoneTitle": "Your phone number",
+    "phoneLabel": "Phone",
+    "phoneHelper": "Used so people can reach you.",
+    "cityTitle": "Which city?",
+    "cityLabel": "City",
+    "typeTitle": "How will you use Jayla?",
+    "languageTitle": "Language",
+    "types": {
+      "looking": "Looking",
+      "posting": "Posting",
+      "both": "Both"
+    },
+    "continue": "Continue",
+    "back": "Back",
+    "finish": "Finish",
+    "saved": "Profile saved",
+    "errors": {
+      "name": "Enter at least 2 characters",
+      "phone": "Enter a valid phone number",
+      "phoneTaken": "This phone is already used",
+      "generic": "Could not save. Try again."
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "overview": "Overview",
+    "listings": "My listings",
+    "favorites": "Favorites",
+    "settings": "Settings",
+    "welcome": "Hello, {name}",
+    "overviewBody": "Manage listings, saved homes and your profile.",
+    "post": "Post a listing",
+    "listingsEmpty": "You have no listings yet.",
+    "favoritesEmpty": "No saved listings yet.",
+    "browse": "Browse listings",
+    "settingsBody": "Update your name, city and language.",
+    "name": "Name",
+    "phone": "Phone",
+    "city": "City",
+    "language": "Language",
+    "save": "Save",
+    "saved": "Saved",
+    "archive": "Archive",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "archived": "Listing archived",
+    "deleted": "Listing deleted",
+    "confirmDeleteTitle": "Delete listing?",
+    "confirmDeleteBody": "This removes the listing from your account. This cannot be undone.",
+    "connected": "Connected accounts",
+    "connectedYes": "Connected",
+    "connectedNo": "Not connected",
+    "connectGoogle": "Connect Google",
+    "connectTelegram": "Connect Telegram",
+    "telegramLinked": "Telegram connected",
+    "counts": {
+      "pending": "Pending",
+      "published": "Published",
+      "rejected": "Rejected",
+      "archived": "Archived"
+    },
+    "errors": {
+      "name": "Enter at least 2 characters",
+      "phone": "Enter a valid phone number",
+      "phoneTaken": "This phone is already used",
+      "generic": "Could not save. Try again."
     }
   },
   "search": {
@@ -324,6 +417,8 @@
     "messagePlaceholder": "Hi! Is the apartment still available?",
     "send": "Send",
     "messageSent": "Message sent",
+    "messageFailed": "Could not send the message",
+    "reportFailed": "Could not send the report",
     "share": "Share",
     "linkCopied": "Link copied",
     "report": "Report",
@@ -336,7 +431,8 @@
     "buildingType": {
       "monolith": "Monolith",
       "brick": "Brick",
-      "panel": "Panel"
+      "panel": "Panel",
+      "other": "Other"
     },
     "amenity": {
       "internet": "Internet",
@@ -375,7 +471,45 @@
     "listingTitle": "Title",
     "description": "Description",
     "uploadPhotos": "Add photos",
-    "uploadHint": "Up to 6 photos, compressed on your device",
+    "uploadHint": "Up to 10 photos, compressed on your device",
+    "dealType": "Type",
+    "dealRent": "Rent",
+    "dealSale": "Sale",
+    "propertyType": "Property",
+    "ownerType": "You are",
+    "rooms": "Rooms",
+    "whatsapp": "WhatsApp on this number",
+    "removePhoto": "Remove photo",
+    "descriptionHint": "Optional. No phone numbers or links.",
+    "freeNote": "Posting is free. We review the listing before it goes live.",
+    "pendingTitle": "Sent for review",
+    "pendingBody": "Your listing is waiting for moderation. It appears in search after it is approved.",
+    "pendingStatus": "Pending review",
+    "steps": {
+      "dealType": "Rent or sale",
+      "propertyType": "Property type",
+      "ownerType": "Who is posting",
+      "location": "City and address",
+      "facts": "Facts",
+      "price": "Price",
+      "photos": "Photos",
+      "phone": "Contact phone",
+      "description": "Description",
+      "details": "Property details",
+      "terms": "Price and terms"
+    },
+    "property": {
+      "apartment": "Apartment",
+      "house": "House",
+      "room": "Room",
+      "commercial": "Commercial",
+      "land": "Land"
+    },
+    "owner": {
+      "owner": "Owner",
+      "agent": "Agent",
+      "developer": "Developer"
+    },
     "cover": "Cover",
     "phone": "Phone",
     "telegram": "Telegram",
@@ -389,7 +523,7 @@
     "submit": "Submit for review",
     "submitted": "Listing sent for review",
     "successTitle": "Listing sent for review",
-    "successBody": "We publish it right after payment check.",
+    "successBody": "We publish it after a short review. Posting is free.",
     "goMyListings": "My listings",
     "viewListing": "Open listing",
     "plans": {
@@ -399,13 +533,267 @@
     },
     "errors": {
       "basics": "Fill address, area, floors and price",
-      "details": "Add a clear title and description (40–800 chars)",
+      "details": "Fill in the property details",
+      "choice": "Choose an option to continue",
+      "district": "Choose a city and district",
+      "address": "Enter a street address without phone numbers or links",
+      "area": "Enter the total area",
+      "kitchen": "Kitchen area must be smaller than the total area",
+      "floor": "Check the floor and the number of floors",
+      "price": "Enter a valid price",
       "photos": "Add at least one photo",
       "phone": "Enter a valid phone number with country code",
+      "description": "Description must be 10–600 characters, without links or phone numbers",
       "receipt": "PDF only, max 5MB",
-      "submit": "Could not submit listing"
+      "submit": "Could not submit listing",
+      "terms": "Fill in price and terms"
     },
-    "city": "City"
+    "city": "City",
+    "fields": {
+      "rooms": "Rooms",
+      "area_total": "Total area, m²",
+      "kitchen_area": "Kitchen, m²",
+      "floor": "Floor",
+      "floors_total": "Floors in building",
+      "building_type": "Building type",
+      "year_built": "Year built",
+      "ceiling_height": "Ceiling height",
+      "condition": "Condition",
+      "furnished": "Furniture",
+      "appliances": "Appliances",
+      "amenities": "Amenities",
+      "rooms_count": "Rooms in house",
+      "house_area": "House area, m²",
+      "land_area": "Land, sotka",
+      "floors_count": "Floors",
+      "wall_material": "Wall material",
+      "bathrooms": "Bathrooms",
+      "heating": "Heating",
+      "communications": "Utilities",
+      "extras": "On the plot",
+      "room_area": "Room area, m²",
+      "apartment_rooms": "Rooms in apartment",
+      "roommates": "Roommates",
+      "audience": "Who can rent",
+      "commercial_type": "Space type",
+      "separate_entrance": "Separate entrance",
+      "land_purpose": "Land purpose",
+      "land_act": "Land act",
+      "fenced": "Fenced",
+      "min_term": "Min rental term",
+      "utilities_included": "Utilities included",
+      "pets": "Pets allowed",
+      "children": "Children allowed",
+      "available_from": "Move-in",
+      "available_from_date": "Or date (YYYY-MM-DD)",
+      "bargain": "Bargaining",
+      "documents": "Documents",
+      "encumbrance": "Bank mortgage",
+      "mortgage": "Mortgage eligible"
+    },
+    "priceRent": "Rent per month, ₸",
+    "priceSale": "Price, ₸",
+    "choices": {
+      "rooms": {
+        "studio": "Studio",
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5plus": "5+"
+      },
+      "building_type": {
+        "monolith": "Monolith",
+        "brick": "Brick",
+        "panel": "Panel",
+        "other": "Other"
+      },
+      "condition": {
+        "euro": "Euro",
+        "good": "Good",
+        "cosmetic": "Cosmetic",
+        "needs_repair": "Needs repair",
+        "rough": "Shell"
+      },
+      "furnished": {
+        "full": "Fully",
+        "partial": "Partial",
+        "none": "None"
+      },
+      "appliance": {
+        "fridge": "Fridge",
+        "washer": "Washer",
+        "dishwasher": "Dishwasher",
+        "ac": "AC",
+        "tv": "TV",
+        "stove": "Stove"
+      },
+      "amenity_apt": {
+        "elevator": "Elevator",
+        "parking": "Parking",
+        "concierge": "Concierge",
+        "security": "Security",
+        "balcony": "Balcony",
+        "yard": "Yard",
+        "playground": "Playground",
+        "internet": "Internet"
+      },
+      "house_floors": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4+": "4+"
+      },
+      "wall_material": {
+        "brick": "Brick",
+        "block": "Block",
+        "wood": "Wood",
+        "frame": "Frame",
+        "monolith": "Monolith",
+        "other": "Other"
+      },
+      "bathrooms": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4+": "4+"
+      },
+      "heating": {
+        "central": "Central",
+        "gas": "Gas",
+        "electric": "Electric",
+        "stove": "Stove",
+        "none": "None"
+      },
+      "communication": {
+        "gas": "Gas",
+        "electric": "Electric",
+        "water": "Water",
+        "well": "Well",
+        "sewer": "Sewer",
+        "internet": "Internet"
+      },
+      "house_extra": {
+        "garage": "Garage",
+        "bathhouse": "Bathhouse",
+        "pool": "Pool",
+        "basement": "Basement",
+        "summer_kitchen": "Summer kitchen",
+        "fenced_plot": "Fenced",
+        "parking": "Parking",
+        "gazebo": "Gazebo"
+      },
+      "apartment_rooms": {
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5+": "5+"
+      },
+      "audience": {
+        "any": "Anyone",
+        "women": "Women",
+        "men": "Men",
+        "family": "Family"
+      },
+      "room_amenity": {
+        "internet": "Internet",
+        "washer": "Washer",
+        "ac": "AC",
+        "fridge": "Fridge",
+        "balcony": "Balcony",
+        "elevator": "Elevator",
+        "parking": "Parking"
+      },
+      "commercial_type": {
+        "office": "Office",
+        "retail": "Retail",
+        "warehouse": "Warehouse",
+        "cafe": "Cafe",
+        "flexible": "Flexible",
+        "other": "Other"
+      },
+      "commercial_amenity": {
+        "parking": "Parking",
+        "street_windows": "Street windows",
+        "ventilation": "Ventilation",
+        "ac": "AC",
+        "security": "Security",
+        "internet": "Internet",
+        "toilet": "Toilet",
+        "furniture": "Furniture"
+      },
+      "land_purpose": {
+        "izhs": "Residential",
+        "dacha": "Dacha",
+        "commercial": "Commercial",
+        "agri": "Agriculture",
+        "other": "Other"
+      },
+      "land_communication": {
+        "gas": "Gas",
+        "electric": "Electric",
+        "water": "Water",
+        "sewer": "Sewer",
+        "road": "Road"
+      },
+      "land_act": {
+        "ready": "Ready",
+        "in_progress": "In progress"
+      },
+      "min_term": {
+        "1": "1 month",
+        "3": "3 months",
+        "6": "6 months",
+        "12": "12 months",
+        "any": "Any"
+      },
+      "pets": {
+        "yes": "Yes",
+        "no": "No",
+        "negotiable": "Negotiable"
+      },
+      "yes_no": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "bargain": {
+        "possible": "Possible",
+        "fixed": "Fixed"
+      },
+      "documents": {
+        "ready": "Ready",
+        "in_progress": "In progress"
+      },
+      "encumbrance": {
+        "no": "No",
+        "yes": "Yes"
+      },
+      "mortgage": {
+        "yes": "Yes",
+        "no": "No"
+      },
+      "available_from": {
+        "immediate": "Immediately"
+      }
+    },
+    "requiredMark": "required",
+    "optionalMark": "optional",
+    "placeholders": {
+      "address": "street, building, apt",
+      "complex": "e.g. Highvill",
+      "area": "e.g. 54",
+      "kitchen": "e.g. 12",
+      "floor": "e.g. 5",
+      "floors_total": "e.g. 12",
+      "year_built": "e.g. 2019",
+      "ceiling_height": "e.g. 2.7",
+      "rooms_count": "e.g. 4",
+      "house_area": "e.g. 120",
+      "land_area": "e.g. 6",
+      "room_area": "e.g. 18",
+      "roommates": "e.g. 2",
+      "available_from_date": "2026-12-20"
+    }
   },
   "profile": {
     "signInTitle": "Your profile",
@@ -437,9 +825,11 @@
     "status": {
       "PENDING_PAYMENT": "Pending payment",
       "PENDING_REVIEW": "Under review",
+      "PUBLISHING": "Publishing",
       "ACTIVE": "Active",
       "REJECTED": "Rejected",
       "EXPIRED": "Expired",
+      "WITHDRAWN": "Archived",
       "PAUSED": "Paused"
     }
   },
@@ -542,7 +932,7 @@
     "q4": "How do I post a listing?",
     "a4": "Go to Post a listing, complete 5 steps, pay via Kaspi and upload the receipt.",
     "q5": "What payment methods do you accept?",
-    "a5": "Mock Kaspi card transfer for the selected plan. Put the order code in the payment comment.",
+    "a5": "Kaspi card transfer for the selected plan. Put the order code in the payment comment.",
     "q6": "When will my listing go live?",
     "a6": "After payment review the listing becomes Active and appears in search.",
     "q7": "Can I edit a published listing?",

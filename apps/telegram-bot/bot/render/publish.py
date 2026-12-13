@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, NamedTuple
 
+import httpx
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import (
+    BufferedInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     InputMediaPhoto,
@@ -14,6 +16,7 @@ from aiogram.types import (
     InputRichMessage,
     InputRichMessageMedia,
     LinkPreviewOptions,
+    Message,
     ReplyParameters,
 )
 
@@ -26,6 +29,13 @@ logger = logging.getLogger(__name__)
 CAPTION_LIMIT = 1024
 TEXT_LIMIT = 4096
 RICH_TEXT_LIMIT = 32000
+
+PhotoMedia = str | BufferedInputFile
+
+
+class PublishResult(NamedTuple):
+    message_ids: list[int]
+    file_ids: list[str]
 
 
 def channel_button_markup(settings: Settings, *, lang: str) -> InlineKeyboardMarkup:
@@ -51,7 +61,7 @@ async def preview_listing(
     html_text: str,
     *,
     reply_to: int | None = None,
-) -> list[int]:
+) -> PublishResult:
     settings = get_settings()
     return await publish_listing(
         bot,
@@ -74,23 +84,29 @@ async def publish_listing(
     with_channel_button: bool,
     reply_to: int | None = None,
     lang: str = "ru",
-) -> list[int]:
+) -> PublishResult:
     settings = get_settings()
     body = html_text
     if visible_text_length(body) > RICH_TEXT_LIMIT:
         body = shorten_post_html(body, max_visible=RICH_TEXT_LIMIT)
 
-    photos = _photo_file_ids(draft)
+    expected = _draft_photo_count(draft)
+    photos = await _resolve_photo_media(draft, settings)
+    if expected > 0 and not photos:
+        raise RuntimeError(f"failed to resolve {expected} listing photo(s) for Telegram publish")
+
     markup = channel_button_markup(settings, lang=lang) if with_channel_button else None
     reply_params = ReplyParameters(message_id=reply_to) if reply_to else None
 
     # Preferred: official Rich Message slideshow carousel (Bot API sendRichMessage).
-    if photos:
+    # Rich HTML slideshow only accepts remote Telegram file ids — skip for uploaded bytes.
+    file_id_only = [p for p in photos if isinstance(p, str)]
+    if file_id_only and len(file_id_only) == len(photos):
         try:
             return await _publish_rich_slideshow(
                 bot,
                 chat_id,
-                photos=photos,
+                photos=file_id_only,
                 body_html=body,
                 reply_markup=markup,
                 reply_parameters=reply_params,
@@ -104,7 +120,7 @@ async def publish_listing(
                 return await _publish_rich_blocks(
                     bot,
                     chat_id,
-                    photos=photos,
+                    photos=file_id_only,
                     body_html=body,
                     reply_markup=markup,
                     reply_parameters=reply_params,
@@ -136,7 +152,7 @@ async def _publish_rich_slideshow(
     body_html: str,
     reply_markup: InlineKeyboardMarkup | None,
     reply_parameters: ReplyParameters | None,
-) -> list[int]:
+) -> PublishResult:
     rich = build_rich_listing_message(photos, body_html)
     sent = await bot.send_rich_message(
         chat_id=chat_id,
@@ -144,7 +160,7 @@ async def _publish_rich_slideshow(
         reply_markup=reply_markup,
         reply_parameters=reply_parameters,
     )
-    return [sent.message_id]
+    return PublishResult(message_ids=[sent.message_id], file_ids=list(photos))
 
 
 def to_rich_html(body_html: str) -> str:
@@ -205,7 +221,7 @@ async def _publish_rich_blocks(
     body_html: str,
     reply_markup: InlineKeyboardMarkup | None,
     reply_parameters: ReplyParameters | None,
-) -> list[int]:
+) -> PublishResult:
     """Block-based carousel: slideshow first, listing HTML as a follow-up is avoided —
     we put listing text after the slideshow using html mode with embedded media ids.
     """
@@ -239,7 +255,7 @@ async def _publish_rich_blocks(
         reply_markup=reply_markup,
         reply_parameters=reply_parameters,
     )
-    return [sent.message_id]
+    return PublishResult(message_ids=[sent.message_id], file_ids=list(photos))
 
 
 def build_rich_listing_blocks(photos: list[str]) -> InputRichMessage:
@@ -272,7 +288,7 @@ async def _publish_legacy_album(
     bot: Bot,
     chat_id: int,
     *,
-    photos: list[str],
+    photos: list[PhotoMedia],
     body: str,
     settings: Settings,
     button_mode: AlbumButtonMode,
@@ -280,7 +296,7 @@ async def _publish_legacy_album(
     markup: InlineKeyboardMarkup | None,
     reply_to: int | None,
     lang: str,
-) -> list[int]:
+) -> PublishResult:
     if visible_text_length(body) > TEXT_LIMIT:
         body = shorten_post_html(body, max_visible=TEXT_LIMIT)
 
@@ -292,10 +308,11 @@ async def _publish_legacy_album(
             reply_to_message_id=reply_to,
             link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
-        return [msg.message_id]
+        return PublishResult(message_ids=[msg.message_id], file_ids=[])
 
     visible_len = visible_text_length(body)
     message_ids: list[int] = []
+    sent_messages: list[Message] = []
 
     if visible_len <= CAPTION_LIMIT:
         if len(photos) == 1:
@@ -306,7 +323,10 @@ async def _publish_legacy_album(
                 reply_markup=markup,
                 reply_to_message_id=reply_to,
             )
-            return [sent.message_id]
+            return PublishResult(
+                message_ids=[sent.message_id],
+                file_ids=_file_ids_from_messages([sent]),
+            )
 
         caption = body
         if with_channel_button and button_mode == AlbumButtonMode.FOOTER_LINK:
@@ -315,8 +335,9 @@ async def _publish_legacy_album(
         media = [
             InputMediaPhoto(media=photos[0], caption=caption, parse_mode="HTML"),
         ]
-        media.extend(InputMediaPhoto(media=file_id) for file_id in photos[1:])
+        media.extend(InputMediaPhoto(media=item) for item in photos[1:])
         msgs = await bot.send_media_group(chat_id, media, reply_to_message_id=reply_to)
+        sent_messages.extend(msgs)
         message_ids.extend(m.message_id for m in msgs)
 
         if with_channel_button and button_mode == AlbumButtonMode.EXTRA_MESSAGE:
@@ -327,7 +348,10 @@ async def _publish_legacy_album(
                 reply_to_message_id=message_ids[0],
             )
             message_ids.append(hint.message_id)
-        return message_ids
+        return PublishResult(
+            message_ids=message_ids,
+            file_ids=_file_ids_from_messages(sent_messages),
+        )
 
     if len(photos) == 1:
         sent_photo = await bot.send_photo(
@@ -335,10 +359,12 @@ async def _publish_legacy_album(
             photos[0],
             reply_to_message_id=reply_to,
         )
+        sent_messages.append(sent_photo)
         message_ids.append(sent_photo.message_id)
     else:
-        media = [InputMediaPhoto(media=file_id) for file_id in photos]
+        media = [InputMediaPhoto(media=item) for item in photos]
         msgs = await bot.send_media_group(chat_id, media, reply_to_message_id=reply_to)
+        sent_messages.extend(msgs)
         message_ids.extend(m.message_id for m in msgs)
 
     sent_text = await bot.send_message(
@@ -349,16 +375,83 @@ async def _publish_legacy_album(
         link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
     message_ids.append(sent_text.message_id)
-    return message_ids
+    return PublishResult(
+        message_ids=message_ids,
+        file_ids=_file_ids_from_messages(sent_messages),
+    )
 
 
-def _photo_file_ids(draft: dict[str, Any]) -> list[str]:
+def _draft_photo_count(draft: dict[str, Any]) -> int:
     photos = draft.get("photos") or []
-    ids: list[str] = []
-    for item in photos:
+    if not isinstance(photos, list):
+        return 0
+    return sum(1 for item in photos if isinstance(item, dict))
+
+
+def _file_ids_from_messages(messages: list[Message]) -> list[str]:
+    file_ids: list[str] = []
+    for message in messages:
+        sizes = message.photo or []
+        if not sizes:
+            continue
+        file_id = sizes[-1].file_id
+        if file_id:
+            file_ids.append(file_id)
+    return file_ids
+
+
+def _looks_like_telegram_file_id(value: str) -> bool:
+    if not value or value.startswith(("web:", "url:", "/", "http://", "https://", "data:")):
+        return False
+    return len(value) >= 20
+
+
+def _media_absolute_url(url: str, settings: Settings) -> str:
+    if url.startswith("http://") or url.startswith("https://"):
+        return url
+    return f"{settings.api_base_url}{url}"
+
+
+async def _download_listing_photo(url: str, settings: Settings, index: int) -> BufferedInputFile | None:
+    absolute = _media_absolute_url(url, settings)
+    headers: dict[str, str] = {}
+    # Pending/publishing listings are not public — always auth service media fetches.
+    if absolute.startswith(settings.api_base_url) or "/api/v1/media/listings/" in absolute:
+        headers["X-Service-Token"] = settings.service_token
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(absolute, headers=headers)
+            if response.status_code >= 400:
+                logger.warning(
+                    "photo download failed %s status=%s",
+                    absolute,
+                    response.status_code,
+                )
+                return None
+            data = response.content
+        if not data:
+            return None
+        return BufferedInputFile(data, filename=f"listing-{index}.jpg")
+    except Exception:
+        logger.exception("photo download error %s", absolute)
+        return None
+
+
+async def _resolve_photo_media(draft: dict[str, Any], settings: Settings) -> list[PhotoMedia]:
+    photos = draft.get("photos") or []
+    media: list[PhotoMedia] = []
+    for index, item in enumerate(photos):
         if not isinstance(item, dict):
             continue
-        file_id = item.get("tg_file_id") or item.get("tgFileId")
-        if file_id:
-            ids.append(str(file_id))
-    return ids[:10]
+        file_id = str(item.get("tg_file_id") or item.get("tgFileId") or "")
+        url = str(item.get("url") or "")
+        if _looks_like_telegram_file_id(file_id):
+            media.append(file_id)
+            continue
+        if url:
+            downloaded = await _download_listing_photo(url, settings, index)
+            if downloaded is not None:
+                media.append(downloaded)
+                continue
+        logger.warning("skipping photo without usable file_id/url index=%s url=%s", index, url or "-")
+    return media[:10]

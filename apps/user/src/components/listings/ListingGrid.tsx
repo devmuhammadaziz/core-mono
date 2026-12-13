@@ -1,4 +1,4 @@
-import type { ListingCardView } from "@/lib/data-access";
+import type { ListingCardView } from "@/lib/listing-map";
 import { ListingCard } from "./ListingCard";
 import { cn } from "@/lib/cn";
 

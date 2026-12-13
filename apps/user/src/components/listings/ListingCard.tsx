@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
 import { Badge } from "@/components/ui/Badge";
 import { FavoriteButton } from "./FavoriteButton";
-import type { ListingCardView } from "@/lib/data-access";
+import type { ListingCardView } from "@/lib/listing-map";
 import { BLUR_DATA_URL, SHOW_VERIFIED_BADGE } from "@/lib/constants";
 import { formatArea, formatFloor, formatPrice, formatRoomsLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -22,28 +22,31 @@ export async function ListingCard({
 }: ListingCardProps) {
   const t = await getTranslations("listing");
   const facts = [
-    formatRoomsLabel(listing.rooms, {
-      studio: t("studio"),
-      rooms: t("roomsShort"),
-    }),
-    formatArea(listing.area),
-    formatFloor(listing.floor, listing.floorsTotal),
-  ].join(" · ");
+    typeof listing.rooms === "number"
+      ? formatRoomsLabel(listing.rooms, { studio: t("studio"), rooms: t("roomsShort") })
+      : null,
+    typeof listing.area === "number" && listing.area > 0 ? formatArea(listing.area) : null,
+    typeof listing.floor === "number" ? formatFloor(listing.floor, listing.floorsTotal ?? listing.floor) : null,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(" · ");
 
   return (
     <article className={cn("group relative", className)}>
       <Link href={`/listings/${listing.id}`} className="block" prefetch>
         <div className="relative mb-3 aspect-[4/3] overflow-hidden rounded-[16px] bg-canvas">
-          <Image
-            src={listing.coverPhoto}
-            alt=""
-            fill
-            sizes="(max-width: 640px) 78vw, (max-width: 1024px) 45vw, 25vw"
-            className="object-cover transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
-            priority={priority}
-            placeholder="blur"
-            blurDataURL={BLUR_DATA_URL}
-          />
+          {listing.coverPhoto ? (
+            <Image
+              src={listing.coverPhoto}
+              alt=""
+              fill
+              sizes="(max-width: 640px) 78vw, (max-width: 1024px) 45vw, 25vw"
+              className="object-cover transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+              priority={priority}
+              placeholder="blur"
+              blurDataURL={BLUR_DATA_URL}
+            />
+          ) : null}
           <div className="absolute left-3 top-3 flex gap-2">
             {SHOW_VERIFIED_BADGE && listing.verified ? (
               <Badge verified>{t("verified")}</Badge>

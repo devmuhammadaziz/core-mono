@@ -38,6 +38,12 @@ async def jobs_loop(bot: Bot, api: ApiClient, settings: Settings) -> None:
             await poll_once(bot, api, settings)
         except asyncio.CancelledError:
             raise
+        except ApiError as exc:
+            # API restart / brief downtime — one line, no stack dump every 3s
+            if exc.code == "NETWORK_ERROR":
+                logger.warning("job poll: API unreachable at %s", settings.api_base_url)
+            else:
+                logger.warning("job poll failed: %s %s", exc.code, exc.message)
         except Exception:
             logger.exception("job poll failed")
         await asyncio.sleep(_POLL_SECONDS)
@@ -96,6 +102,12 @@ async def _dispatch(
     if job_type == "notify_user":
         await _notify(bot, api, payload)
         return
+    if job_type == "moderation_package":
+        await _moderation_package(bot, api, settings, payload)
+        return
+    if job_type == "support_notify":
+        await _support_notify(bot, settings, payload)
+        return
     if job_type in {"broadcast_batch", "broadcast_send", "broadcast_test"}:
         await deliver_broadcast(bot, api, job_type, payload)
         return
@@ -103,6 +115,50 @@ async def _dispatch(
         await _withdraw(bot, settings, payload)
         return
     raise JobFail(f"unsupported job {job_type}", retry=False)
+
+
+async def _moderation_package(
+    bot: Bot,
+    api: ApiClient,
+    settings: Settings,
+    payload: dict[str, Any],
+) -> None:
+    from bot.services.moderation import send_moderation_package
+
+    listing_id = str(payload.get("listingId") or "")
+    if not listing_id:
+        raise JobFail("listingId missing", retry=False)
+    listing = await api.get_listing(listing_id)
+    if str(listing.get("status") or "") != "PENDING_REVIEW":
+        return
+    user = None
+    author_tg = listing.get("authorTelegramId")
+    if author_tg:
+        try:
+            user = await api.get_user(int(author_tg))
+        except Exception:
+            user = None
+    await send_moderation_package(bot, api, settings, listing, user=user)
+
+
+async def _support_notify(bot: Bot, settings: Settings, payload: dict[str, Any]) -> None:
+    name = str(payload.get("name") or "—")
+    phone = str(payload.get("phone") or "—")
+    reason = str(payload.get("reason") or "support")
+    message = str(payload.get("message") or "")
+    tg = payload.get("telegramId")
+    tg_line = f"\nTelegram ID: {tg}" if tg else ""
+    text = (
+        f"🆘 Support message\n"
+        f"Reason: {reason}\n"
+        f"Name: {name}\n"
+        f"Phone: {phone}{tg_line}\n\n"
+        f"{message}"
+    )
+    try:
+        await bot.send_message(settings.admin_chat_id, text)
+    except Exception as exc:
+        raise JobFail(exc.__class__.__name__, retry=True) from exc
 
 
 async def _publish(bot: Bot, api: ApiClient, settings: Settings, payload: dict[str, Any]) -> None:
@@ -135,7 +191,7 @@ async def _publish(bot: Bot, api: ApiClient, settings: Settings, payload: dict[s
     post_lang = settings.channel_post_lang
     html_text = build_post_html(draft, lang=post_lang, code=None, include_id=False)
     try:
-        message_ids = await publish_listing(
+        published = await publish_listing(
             bot,
             settings.public_channel_id,
             draft,
@@ -144,9 +200,14 @@ async def _publish(bot: Bot, api: ApiClient, settings: Settings, payload: dict[s
             with_channel_button=True,
             lang=post_lang,
         )
+        if published.file_ids:
+            try:
+                await api.bind_photo_file_ids(listing_id, published.file_ids)
+            except Exception:
+                logger.exception("failed to bind channel photo file ids for %s", listing_id)
         await api.mark_published(
             listing_id,
-            channel_message_ids=message_ids,
+            channel_message_ids=published.message_ids,
             admin_telegram_id=admin_tg,
         )
     except Exception as exc:
@@ -159,8 +220,8 @@ async def _publish(bot: Bot, api: ApiClient, settings: Settings, payload: dict[s
 
     await _edit_moderation(bot, listing_id, listing, f"Handled in console by {admin_name}")
     author_id = _positive_int(listing.get("authorTelegramId"))
-    if author_id and message_ids:
-        link = await _channel_link(bot, settings.public_channel_id, message_ids[0])
+    if author_id and published.message_ids:
+        link = await _channel_link(bot, settings.public_channel_id, published.message_ids[0])
         await _tell_published(bot, api, author_id, link)
 
 

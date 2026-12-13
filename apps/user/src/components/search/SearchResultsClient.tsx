@@ -7,7 +7,6 @@ import type {
   CityId,
   DealType,
   District,
-  ListingCardDTO,
   ListingSearchParams,
   RoomCount,
 } from "@core/shared-types";
@@ -48,7 +47,8 @@ import { ClientListingCard } from "@/components/listings/ClientListingCard";
 import { PriceRangePicker } from "@/components/search/PriceRangePicker";
 import { RoomsPicker } from "@/components/search/RoomsPicker";
 import { SaveSearchSheet } from "@/components/search/SaveSearchSheet";
-import { getListings } from "@/lib/mock-db";
+import type { ListingCardView } from "@/lib/listing-map";
+import { loadDistrictStats, loadListings } from "@/lib/public-listings";
 import {
   CITIES,
   DISTRICTS_BY_CITY,
@@ -58,16 +58,16 @@ import {
 import { formatPrice } from "@/lib/format";
 import { useIsDesktop } from "@/hooks/useMediaQuery";
 import { useMounted } from "@/hooks/useMounted";
-import { SEED_LISTINGS } from "@/lib/mock-data";
 import { toQuery } from "@/lib/search-params";
 import { cn } from "@/lib/cn";
 import { trackEvent } from "@/lib/telemetry";
 
 type Props = {
-  initialData: ListingCardDTO[];
+  initialData: ListingCardView[];
   initialTotal: number;
   initialCursor: string | null;
   initialFilters: ListingSearchParams;
+  initialCityCounts?: Partial<Record<CityId, number>>;
 };
 
 function asArray<T>(value: T | T[] | undefined): T[] {
@@ -80,6 +80,7 @@ export function SearchResultsClient({
   initialTotal,
   initialCursor,
   initialFilters,
+  initialCityCounts,
 }: Props) {
   const t = useTranslations("search");
   const td = useTranslations("listing");
@@ -114,7 +115,7 @@ export function SearchResultsClient({
 
   useEffect(() => {
     let cancelled = false;
-    void getListings({ ...draft, cursor: undefined, limit: 1 }).then((page) => {
+    void loadListings({ ...draft, cursor: undefined, limit: 1 }).then((page) => {
       if (!cancelled) setLiveTotal(page.total);
     });
     return () => {
@@ -124,31 +125,42 @@ export function SearchResultsClient({
 
   const cityCounts = useMemo(() => {
     const map = new Map<string, number>();
-    for (const c of CITIES) map.set(c, 0);
-    for (const listing of SEED_LISTINGS) {
-      map.set(listing.city, (map.get(listing.city) ?? 0) + 1);
+    for (const [city, count] of Object.entries(initialCityCounts ?? {})) {
+      if (typeof count === "number") map.set(city, count);
     }
     return map;
-  }, []);
+  }, [initialCityCounts]);
 
-  const districtCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const listing of SEED_LISTINGS) {
-      map.set(listing.district, (map.get(listing.district) ?? 0) + 1);
-    }
-    return map;
-  }, []);
+  const [districtCounts, setDistrictCounts] = useState<Map<string, number>>(new Map());
 
   const appliedCities = asArray(filters.city) as CityId[];
   const appliedDistricts = asArray(filters.district) as District[];
   const appliedRooms = asArray(filters.rooms) as RoomCount[];
   const selectedCities = asArray(draft.city) as CityId[];
+  const cityKey = selectedCities.join(",");
   const selectedDistricts = asArray(draft.district) as District[];
   const selectedRooms = asArray(draft.rooms) as RoomCount[];
   const dealType: DealType = draft.dealType ?? filters.dealType ?? "rent";
   const bounds = priceBoundsForDeal(dealType);
   const priceMin = draft.priceMin ?? bounds.min;
   const priceMax = draft.priceMax ?? bounds.max;
+
+  useEffect(() => {
+    if (!districtOpen) return;
+    const cities = cityKey ? (cityKey.split(",") as CityId[]) : [];
+    if (!cities.length) {
+      setDistrictCounts(new Map());
+      return;
+    }
+    let cancel = false;
+    void loadDistrictStats({ cities, dealType }).then((rows) => {
+      if (cancel) return;
+      setDistrictCounts(new Map(rows.map((row) => [row.district, row.listingCount])));
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [cityKey, dealType, districtOpen]);
 
   const districtChoices = useMemo(() => {
     const cities = selectedCities.length ? selectedCities : [...CITIES];
@@ -248,7 +260,7 @@ export function SearchResultsClient({
     const qs = toQuery(next);
     router.push(qs ? `/listings?${qs}` : "/listings");
     startTransition(async () => {
-      const page = await getListings({ ...next, cursor: undefined, limit: 12 });
+      const page = await loadListings({ ...next, cursor: undefined, limit: 12 });
       setItems(page.data);
       setTotal(page.total);
       setCursor(page.nextCursor);
@@ -267,7 +279,7 @@ export function SearchResultsClient({
   async function loadMore() {
     if (!cursor) return;
     startTransition(async () => {
-      const page = await getListings({ ...filters, cursor, limit: 12 });
+      const page = await loadListings({ ...filters, cursor, limit: 12 });
       setItems((prev) => [...prev, ...page.data]);
       setCursor(page.nextCursor);
       setTotal(page.total);
@@ -291,7 +303,7 @@ export function SearchResultsClient({
             key={c}
             layout="row"
             label={td(`cities.${c}`)}
-            hint={String(cityCounts.get(c) ?? 0)}
+            hint={cityCounts.has(c) ? String(cityCounts.get(c)) : undefined}
             checked={selectedCities.includes(c)}
             onCheckedChange={(checked) => {
               const next = checked
@@ -323,7 +335,7 @@ export function SearchResultsClient({
               key={d}
               layout="row"
               label={td(`districts.${d}`)}
-              hint={String(districtCounts.get(d) ?? 0)}
+              hint={districtCounts.has(d) ? String(districtCounts.get(d)) : undefined}
               checked={selectedDistricts.includes(d)}
               onCheckedChange={(checked) => {
                 const next = checked

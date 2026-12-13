@@ -1,15 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Heart } from "iconsax-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { AuthSheet } from "@/components/auth/AuthSheet";
-import { toggleFavorite } from "@/lib/mock-db";
-import { useMockStore } from "@/lib/mock-db/store";
+import { loadFavoriteIds, toggleFavoriteApi } from "@/lib/account-api";
 import { useMounted } from "@/hooks/useMounted";
 import { cn } from "@/lib/cn";
 import { trackEvent } from "@/lib/telemetry";
+
+const AuthSheet = dynamic(
+  () => import("@/components/auth/AuthSheet").then((mod) => mod.AuthSheet),
+  { ssr: false },
+);
 
 type FavoriteButtonProps = {
   listingId: string;
@@ -19,30 +23,38 @@ type FavoriteButtonProps = {
 export function FavoriteButton({ listingId, className }: FavoriteButtonProps) {
   const t = useTranslations("favorites");
   const mounted = useMounted();
-  const session = useMockStore((s) => s.session);
-  const favorites = useMockStore((s) => s.favorites);
-  const setPendingAction = useMockStore((s) => s.setPendingAction);
-  const active = mounted && favorites.includes(listingId);
+  const [active, setActive] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const [, startTransition] = useTransition();
+
+  useEffect(() => {
+    let cancel = false;
+    void loadFavoriteIds().then((ids) => {
+      if (!cancel) setActive(ids.has(listingId));
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [listingId]);
 
   async function completeToggle() {
-    const next = await toggleFavorite(listingId);
-    if (next) trackEvent("favorite_add", { listingId });
-    toast.success(next ? t("added") : t("removed"));
+    const result = await toggleFavoriteApi(listingId);
+    if (result === "unauthorized") {
+      setAuthOpen(true);
+      return;
+    }
+    if (result === "error") {
+      toast.error(t("error"));
+      return;
+    }
+    setActive(result === "added");
+    if (result === "added") trackEvent("favorite_add", { listingId });
+    toast.success(result === "added" ? t("added") : t("removed"));
   }
 
   function onClick(event: React.MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
-    if (!session) {
-      setPendingAction({ type: "favorite", listingId });
-      setAuthOpen(true);
-      return;
-    }
-    startTransition(() => {
-      void completeToggle();
-    });
+    void completeToggle();
   }
 
   return (
@@ -52,22 +64,17 @@ export function FavoriteButton({ listingId, className }: FavoriteButtonProps) {
         onClick={onClick}
         className={cn(
           "inline-flex size-11 items-center justify-center rounded-full bg-white/80 text-ink shadow-sm backdrop-blur-sm transition-transform duration-200 hover:scale-105",
-          active && "text-primary",
-          className
+          mounted && active && "text-primary",
+          className,
         )}
         aria-label={active ? t("remove") : t("add")}
         aria-pressed={active}
       >
         <Heart size={20} color="currentColor" variant={active ? "Bold" : "Linear"} />
       </button>
-      <AuthSheet
-        open={authOpen}
-        onOpenChange={setAuthOpen}
-        intent="favorite"
-        onSuccess={() => {
-          void completeToggle();
-        }}
-      />
+      {authOpen ? (
+        <AuthSheet open={authOpen} onOpenChange={setAuthOpen} intent="favorite" onSuccess={() => void completeToggle()} />
+      ) : null}
     </>
   );
 }
