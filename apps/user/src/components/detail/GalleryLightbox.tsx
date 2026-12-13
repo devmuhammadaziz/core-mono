@@ -68,6 +68,37 @@ export function GalleryLightbox({
     queueMicrotask(() => triggerRef?.current?.focus());
   }, [onOpenChange, triggerRef]);
 
+  const goPrev = useCallback(() => {
+    if (photos.length < 2) return;
+    const next = (index - 1 + photos.length) % photos.length;
+    onIndexChange(next);
+    emblaApi?.scrollTo(next);
+  }, [emblaApi, index, onIndexChange, photos.length]);
+
+  const goNext = useCallback(() => {
+    if (photos.length < 2) return;
+    const next = (index + 1) % photos.length;
+    onIndexChange(next);
+    emblaApi?.scrollTo(next);
+  }, [emblaApi, index, onIndexChange, photos.length]);
+
+  useEffect(() => {
+    if (!open || photos.length < 2) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        goPrev();
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        goNext();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [goNext, goPrev, open, photos.length]);
+
   const preload = [photos[index], photos[(index + 1) % photos.length], photos[(index - 1 + photos.length) % photos.length]];
 
   return (
@@ -128,7 +159,7 @@ export function GalleryLightbox({
               type="button"
               className="absolute left-3 z-10 hidden size-12 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20 md:inline-flex"
               aria-label={t("prev")}
-              onClick={() => emblaApi?.scrollPrev()}
+              onClick={goPrev}
             >
               <ArrowLeft2 size={24} color="currentColor" />
             </button>
@@ -156,7 +187,7 @@ export function GalleryLightbox({
               type="button"
               className="absolute right-3 z-10 hidden size-12 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20 md:inline-flex"
               aria-label={t("next")}
-              onClick={() => emblaApi?.scrollNext()}
+              onClick={goNext}
             >
               <ArrowRight2 size={24} color="currentColor" />
             </button>

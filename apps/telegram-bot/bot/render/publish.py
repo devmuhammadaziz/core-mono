@@ -98,15 +98,20 @@ async def publish_listing(
     markup = channel_button_markup(settings, lang=lang) if with_channel_button else None
     reply_params = ReplyParameters(message_id=reply_to) if reply_to else None
 
-    # Preferred: official Rich Message slideshow carousel (Bot API sendRichMessage).
-    # Rich HTML slideshow only accepts remote Telegram file ids — skip for uploaded bytes.
-    file_id_only = [p for p in photos if isinstance(p, str)]
-    if file_id_only and len(file_id_only) == len(photos):
+    # Rich <tg-slideshow> carousel needs Telegram file_ids (not raw bytes).
+    # Web listings arrive as downloaded bytes — upload once to mint file_ids, then publish rich.
+    file_ids = (
+        await _ensure_telegram_file_ids(bot, photos, stash_chat_id=settings.admin_chat_id)
+        if photos
+        else []
+    )
+
+    if file_ids:
         try:
             return await _publish_rich_slideshow(
                 bot,
                 chat_id,
-                photos=file_id_only,
+                photos=file_ids,
                 body_html=body,
                 reply_markup=markup,
                 reply_parameters=reply_params,
@@ -120,7 +125,7 @@ async def publish_listing(
                 return await _publish_rich_blocks(
                     bot,
                     chat_id,
-                    photos=file_id_only,
+                    photos=file_ids,
                     body_html=body,
                     reply_markup=markup,
                     reply_parameters=reply_params,
@@ -133,7 +138,7 @@ async def publish_listing(
     return await _publish_legacy_album(
         bot,
         chat_id,
-        photos=photos,
+        photos=file_ids or photos,
         body=body,
         settings=settings,
         button_mode=button_mode,
@@ -397,6 +402,74 @@ def _file_ids_from_messages(messages: list[Message]) -> list[str]:
         file_id = sizes[-1].file_id
         if file_id:
             file_ids.append(file_id)
+    return file_ids
+
+
+async def _ensure_telegram_file_ids(
+    bot: Bot,
+    photos: list[PhotoMedia],
+    *,
+    stash_chat_id: int,
+) -> list[str]:
+    """Turn downloaded web bytes into Telegram file_ids so rich slideshow can run.
+
+    Uploads only the BufferedInputFile items to the admin stash chat (silent),
+    reads file_ids, deletes the stash messages, and keeps existing file_ids in order.
+    """
+    if not photos:
+        return []
+    if all(isinstance(photo, str) for photo in photos):
+        return [photo for photo in photos if isinstance(photo, str)]
+
+    resolved: list[str | None] = [None] * len(photos)
+    uploads: list[tuple[int, BufferedInputFile]] = []
+    for index, photo in enumerate(photos):
+        if isinstance(photo, str):
+            resolved[index] = photo
+        else:
+            uploads.append((index, photo))
+
+    stash_ids: list[int] = []
+    try:
+        if len(uploads) == 1:
+            index, photo = uploads[0]
+            sent = await bot.send_photo(
+                stash_chat_id,
+                photo,
+                disable_notification=True,
+            )
+            stash_ids.append(sent.message_id)
+            minted = _file_ids_from_messages([sent])
+            if not minted:
+                raise RuntimeError("stash photo upload returned no file_id")
+            resolved[index] = minted[0]
+        elif len(uploads) > 1:
+            media = [InputMediaPhoto(media=photo) for _, photo in uploads]
+            msgs = await bot.send_media_group(
+                stash_chat_id,
+                media,
+                disable_notification=True,
+            )
+            stash_ids.extend(message.message_id for message in msgs)
+            minted = _file_ids_from_messages(list(msgs))
+            if len(minted) != len(uploads):
+                raise RuntimeError(
+                    f"stash album returned {len(minted)} file_ids for {len(uploads)} uploads",
+                )
+            for (index, _), file_id in zip(uploads, minted, strict=True):
+                resolved[index] = file_id
+    finally:
+        for message_id in stash_ids:
+            try:
+                await bot.delete_message(stash_chat_id, message_id)
+            except Exception:
+                logger.warning("could not delete stash photo %s", message_id)
+
+    file_ids = [item for item in resolved if isinstance(item, str) and item]
+    if len(file_ids) != len(photos):
+        raise RuntimeError(
+            f"could not mint Telegram file_ids for all photos ({len(file_ids)}/{len(photos)})",
+        )
     return file_ids
 
 
