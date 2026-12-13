@@ -4,7 +4,7 @@ import { ListingCardSkeleton } from "@/components/listings/ListingCardSkeleton";
 import { ListingGrid } from "@/components/listings/ListingGrid";
 import { SearchResultsClient } from "@/components/search/SearchResultsClient";
 import { cityCountRecord, getPopularCities, searchListings } from "@/lib/data-access";
-import { parseSearchParams } from "@/lib/search-params";
+import { parseSearchParams, toQuery } from "@/lib/search-params";
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -41,6 +41,7 @@ export default async function ListingsPage({ params, searchParams }: PageProps) 
         }
       >
         <SearchResultsClient
+          key={toQuery(filters) || "all"}
           initialData={page.data}
           initialTotal={page.total}
           initialCityCounts={cityCountRecord(cities)}

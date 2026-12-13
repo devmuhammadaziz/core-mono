@@ -104,6 +104,16 @@ export function SearchResultsClient({
   const [districtQuery, setDistrictQuery] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [pending, startTransition] = useTransition();
+  const urlFiltersKey = toQuery(initialFilters);
+
+  useEffect(() => {
+    setFilters(initialFilters);
+    setDraft(initialFilters);
+    setItems(initialData);
+    setTotal(initialTotal);
+    setLiveTotal(initialTotal);
+    setCursor(initialCursor);
+  }, [urlFiltersKey, initialFilters, initialData, initialTotal, initialCursor]);
 
   useEffect(() => {
     function onScroll() {

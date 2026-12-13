@@ -39,3 +39,25 @@ export async function assertServiceListingPhoto(id: string, index: number): Prom
     throw new ApiError(404, "NOT_FOUND", "Photo not found");
   }
 }
+
+/** Owner can preview own covers while pending/rejected (dashboard). */
+export async function assertOwnerListingPhoto(
+  id: string,
+  index: number,
+  authorId: string,
+): Promise<void> {
+  assertIdIndex(id, index);
+  if (!/^[a-fA-F0-9]{24}$/.test(authorId)) {
+    throw new ApiError(404, "NOT_FOUND", "Photo not found");
+  }
+  const listing = await BotListingModel.findOne({
+    _id: id,
+    authorId,
+    deletedAt: null,
+  })
+    .select({ photos: 1 })
+    .lean();
+  if (!listing?.photos?.[index]) {
+    throw new ApiError(404, "NOT_FOUND", "Photo not found");
+  }
+}

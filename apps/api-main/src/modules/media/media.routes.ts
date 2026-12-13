@@ -57,12 +57,25 @@ export const publicMediaRoutes = new Elysia({ name: "public-listing-media" })
     "/api/v1/media/listings/:id/:n",
     async ({ params, request }) => {
       try {
-        const { assertPublicListingPhoto, assertServiceListingPhoto } = await import("./media.public");
+        const {
+          assertOwnerListingPhoto,
+          assertPublicListingPhoto,
+          assertServiceListingPhoto,
+        } = await import("./media.public");
         const { verifyServiceToken } = await import("../bot/bot.auth");
         if (verifyServiceToken(request.headers.get("x-service-token"))) {
           await assertServiceListingPhoto(params.id, Number(params.n));
         } else {
-          await assertPublicListingPhoto(params.id, Number(params.n));
+          try {
+            await assertPublicListingPhoto(params.id, Number(params.n));
+          } catch (error) {
+            const { readCookie, USER_ACCESS_COOKIE } = await import("../user-auth/user-auth.cookies");
+            const { getUserFromAccessToken } = await import("../user-auth/user-auth.service");
+            const token = readCookie(request.headers.get("cookie"), USER_ACCESS_COOKIE);
+            const user = token ? await getUserFromAccessToken(token) : null;
+            if (!user) throw error;
+            await assertOwnerListingPhoto(params.id, Number(params.n), String(user._id));
+          }
         }
         return await openListingPhoto(params.id, Number(params.n));
       } catch (error) {
