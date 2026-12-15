@@ -1,7 +1,69 @@
 #!/usr/bin/env python3
-"""Local development entrypoint: `python3 dev` or `./dev`."""
+"""One-command bot runner: from apps/telegram-bot run `./run` or `python3 dev`.
 
-from bot.main import main
+Uses .venv automatically (no `source .venv/bin/activate`). Creates the venv
+and installs requirements on first run if missing.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+VENV_DIR = ROOT / ".venv"
+VENV_PYTHON = VENV_DIR / "bin" / "python"
+REQUIREMENTS = ROOT / "requirements.txt"
+
+
+def _in_project_venv() -> bool:
+    # Do NOT compare resolved python binaries — on macOS .venv/bin/python
+    # is a symlink to the same Homebrew python3, so that check is useless.
+    try:
+        return Path(sys.prefix).resolve() == VENV_DIR.resolve()
+    except OSError:
+        return False
+
+
+def _ensure_venv() -> Path:
+    if not VENV_PYTHON.is_file():
+        print("No .venv found — creating…")
+        subprocess.check_call([sys.executable, "-m", "venv", str(VENV_DIR)], cwd=ROOT)
+    if not VENV_PYTHON.is_file():
+        raise SystemExit("Failed to create .venv/bin/python")
+
+    marker = VENV_DIR / ".deps-ok"
+    need_install = not marker.is_file()
+    if not need_install:
+        check = subprocess.run(
+            [str(VENV_PYTHON), "-c", "import aiogram"],
+            cwd=ROOT,
+            capture_output=True,
+        )
+        need_install = check.returncode != 0
+
+    if need_install and REQUIREMENTS.is_file():
+        print("Installing dependencies into .venv…")
+        subprocess.check_call(
+            [str(VENV_PYTHON), "-m", "pip", "install", "-r", str(REQUIREMENTS)],
+            cwd=ROOT,
+        )
+        marker.write_text("ok\n", encoding="utf-8")
+
+    return VENV_PYTHON
+
+
+def main() -> None:
+    venv_python = _ensure_venv()
+    if not _in_project_venv():
+        os.execv(str(venv_python), [str(venv_python), str(ROOT / "dev"), *sys.argv[1:]])
+
+    from bot.main import main as bot_main
+
+    bot_main()
+
 
 if __name__ == "__main__":
     main()

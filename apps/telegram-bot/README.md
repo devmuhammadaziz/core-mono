@@ -29,21 +29,24 @@ Aiogram 3 bot for landlord registration, step-by-step listing creation, admin mo
 
 Copy `.env.example` and fill real values.
 
-## Install
+## Install (optional — `python dev` also creates `.venv` on first run)
 
 ```bash
 cd apps/telegram-bot
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+.venv/bin/pip install -r requirements.txt
 ```
 
 ## Run
 
+From `apps/telegram-bot` — **one command**, no `source` / activate.
+(macOS has no `python` — use `python3` or `./run`.)
+
 ```bash
-cd apps/telegram-bot
-python dev
+./run
 ```
+
+Same thing: `python3 dev` or `./dev`. Uses `.venv` automatically.
 
 Production entrypoint: `python start.py` (same `bot.main`).
 
@@ -51,7 +54,7 @@ Production entrypoint: `python start.py` (same `bot.main`).
 
 ```bash
 cd apps/telegram-bot
-pytest
+.venv/bin/pytest
 ```
 
 ## Manual test flows

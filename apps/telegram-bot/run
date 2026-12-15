@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# One command: ./run  (or: bash run)
+set -euo pipefail
+cd "$(dirname "$0")"
+exec /usr/bin/env python3 ./dev "$@"
