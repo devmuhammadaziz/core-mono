@@ -63,6 +63,16 @@ const envSchema = z.object({
     z.string().url().max(300).default("http://localhost:3000"),
   ),
   STORAGE_DIR: z.preprocess(blankToUndefined, z.string().trim().min(1).max(256).default("./storage")),
+  R2_ACCOUNT_ID: z.preprocess(blankToUndefined, z.string().trim().min(1).max(128).optional()),
+  R2_ACCESS_KEY_ID: z.preprocess(blankToUndefined, z.string().trim().min(1).max(256).optional()),
+  R2_SECRET_ACCESS_KEY: z.preprocess(blankToUndefined, z.string().trim().min(1).max(256).optional()),
+  R2_BUCKET_NAME: z.preprocess(blankToUndefined, z.string().trim().min(1).max(128).default("jayla-media")),
+  R2_ENDPOINT: z.preprocess(blankToUndefined, z.string().trim().url().max(400).optional()),
+  R2_PUBLIC_URL: z.preprocess(blankToUndefined, z.string().trim().url().max(400).optional()),
+  CLOUDFLARE_ANALYTICS_TOKEN: z.preprocess(blankToUndefined, z.string().trim().min(1).max(512).optional()),
+  INTERNAL_API_KEY: z.preprocess(blankToUndefined, z.string().trim().min(SECRET_MIN).max(512).optional()),
+  MEDIA_MAX_FILE_MB: intWithDefault(10, 1, 25),
+  MEDIA_MAX_PER_LISTING: intWithDefault(10, 1, 12),
   ALLOW_DEFAULT_ADMIN: envFlag(false),
   CONSOLE_ORIGIN: z.preprocess(
     blankToUndefined,
@@ -92,6 +102,16 @@ export type AppEnv = {
   SERVICE_TOKEN: string;
   USER_WEB_URL: string;
   STORAGE_DIR: string;
+  R2_ACCOUNT_ID?: string;
+  R2_ACCESS_KEY_ID?: string;
+  R2_SECRET_ACCESS_KEY?: string;
+  R2_BUCKET_NAME: string;
+  R2_ENDPOINT?: string;
+  R2_PUBLIC_URL?: string;
+  CLOUDFLARE_ANALYTICS_TOKEN?: string;
+  INTERNAL_API_KEY?: string;
+  MEDIA_MAX_FILE_MB: number;
+  MEDIA_MAX_PER_LISTING: number;
   ALLOW_DEFAULT_ADMIN: boolean;
   CONSOLE_ORIGIN: string;
   DAILY_POST_LIMIT: number;
@@ -157,6 +177,18 @@ export function parseEnv(source: NodeJS.ProcessEnv): AppEnv {
     SERVICE_TOKEN: data.SERVICE_TOKEN,
     USER_WEB_URL: data.USER_WEB_URL.replace(/\/$/, ""),
     STORAGE_DIR: data.STORAGE_DIR,
+    ...(data.R2_ACCOUNT_ID ? { R2_ACCOUNT_ID: data.R2_ACCOUNT_ID } : {}),
+    ...(data.R2_ACCESS_KEY_ID ? { R2_ACCESS_KEY_ID: data.R2_ACCESS_KEY_ID } : {}),
+    ...(data.R2_SECRET_ACCESS_KEY ? { R2_SECRET_ACCESS_KEY: data.R2_SECRET_ACCESS_KEY } : {}),
+    R2_BUCKET_NAME: data.R2_BUCKET_NAME,
+    ...(data.R2_ENDPOINT ? { R2_ENDPOINT: data.R2_ENDPOINT.replace(/\/$/, "") } : {}),
+    ...(data.R2_PUBLIC_URL ? { R2_PUBLIC_URL: data.R2_PUBLIC_URL.replace(/\/$/, "") } : {}),
+    ...(data.CLOUDFLARE_ANALYTICS_TOKEN
+      ? { CLOUDFLARE_ANALYTICS_TOKEN: data.CLOUDFLARE_ANALYTICS_TOKEN }
+      : {}),
+    ...(data.INTERNAL_API_KEY ? { INTERNAL_API_KEY: data.INTERNAL_API_KEY } : {}),
+    MEDIA_MAX_FILE_MB: data.MEDIA_MAX_FILE_MB,
+    MEDIA_MAX_PER_LISTING: data.MEDIA_MAX_PER_LISTING,
     ALLOW_DEFAULT_ADMIN: data.ALLOW_DEFAULT_ADMIN,
     CONSOLE_ORIGIN: data.CONSOLE_ORIGIN.replace(/\/$/, ""),
     DAILY_POST_LIMIT: data.DAILY_POST_LIMIT,

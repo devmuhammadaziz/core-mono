@@ -25,8 +25,7 @@ async def send_moderation_package(
     user: dict[str, Any] | None,
 ) -> None:
     draft = listing_to_draft(listing)
-    post_lang = settings.channel_post_lang
-    html_text = build_post_html(draft, lang=post_lang, code=None, include_id=False)
+    html_text = build_post_html(draft, lang="ru", code=None, include_id=False)
 
     preview = await preview_listing(
         bot,

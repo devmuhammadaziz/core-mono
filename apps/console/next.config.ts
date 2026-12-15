@@ -4,6 +4,34 @@ const isProd = process.env.NODE_ENV === "production";
 
 const scriptSrc = ["'self'", "'unsafe-inline'", isProd ? "" : "'unsafe-eval'"].filter(Boolean).join(" ");
 
+function mediaImagePatterns() {
+  const raw = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.trim();
+  if (!raw) return [] as Array<{ protocol: "http" | "https"; hostname: string; port?: string; pathname: string }>;
+  try {
+    const url = new URL(raw);
+    return [
+      {
+        protocol: url.protocol.replace(":", "") as "http" | "https",
+        hostname: url.hostname,
+        ...(url.port ? { port: url.port } : {}),
+        pathname: "/**",
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
+function mediaOrigin(): string {
+  const raw = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.trim();
+  if (!raw) return "";
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return "";
+  }
+}
+
 const nextConfig: NextConfig = {
   transpilePackages: ["@core/shared-types"],
   devIndicators: false,
@@ -11,7 +39,15 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["iconsax-react", "recharts", "date-fns"],
   },
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      ...mediaImagePatterns(),
+      { protocol: "https", hostname: "*.r2.dev" },
+    ],
+  },
   async headers() {
+    const media = mediaOrigin();
     return [
       {
         source: "/(.*)",
@@ -26,7 +62,7 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               `script-src ${scriptSrc}`,
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob:",
+              `img-src 'self' data: blob:${media ? ` ${media}` : ""} https://*.r2.dev`,
               "font-src 'self' data:",
               "connect-src 'self'",
               "frame-ancestors 'none'",

@@ -15,6 +15,7 @@ from bot.flows.draft_codec import listing_to_draft
 from bot.i18n import t
 from bot.render.post import build_post_html
 from bot.render.publish import publish_listing
+from bot.services.photos import schedule_mirror
 from bot.services.broadcast import deliver_broadcast, is_bot_blocked, retry_after_seconds
 from bot.services.metrics import metrics
 from bot.services.moderation_ref import ref_from_listing
@@ -142,19 +143,31 @@ async def _moderation_package(
 
 
 async def _support_notify(bot: Bot, settings: Settings, payload: dict[str, Any]) -> None:
-    name = str(payload.get("name") or "—")
-    phone = str(payload.get("phone") or "—")
-    reason = str(payload.get("reason") or "support")
-    message = str(payload.get("message") or "")
+    """Forward support to admin group — user text as Telegram blockquote. No reply buttons."""
+    name = html.escape(str(payload.get("name") or "—"))
+    phone = html.escape(str(payload.get("phone") or "—"))
+    reason = html.escape(str(payload.get("reason") or "support"))
+    message = html.escape(str(payload.get("message") or "").strip())
+    source = html.escape(str(payload.get("source") or "web"))
     tg = payload.get("telegramId")
-    tg_line = f"\nTelegram ID: {tg}" if tg else ""
-    text = (
-        f"🆘 Support message\n"
-        f"Reason: {reason}\n"
-        f"Name: {name}\n"
-        f"Phone: {phone}{tg_line}\n\n"
-        f"{message}"
-    )
+    username = payload.get("telegramUsername")
+    chat_id = payload.get("telegramChatId")
+    meta: list[str] = [
+        "<b>🆘 Support message</b>",
+        f"Source: {source}",
+        f"Reason: {reason}",
+        f"Name: {name}",
+        f"Phone: {phone}",
+    ]
+    if tg is not None:
+        meta.append(f"Telegram ID: <code>{html.escape(str(tg))}</code>")
+    if isinstance(username, str) and username.strip():
+        handle = html.escape(username.lstrip("@"))
+        meta.append(f"Username: @{handle}")
+    if chat_id is not None:
+        meta.append(f"Chat ID: <code>{html.escape(str(chat_id))}</code>")
+    quote = f"<blockquote>{message}</blockquote>" if message else "<blockquote>—</blockquote>"
+    text = "\n".join(meta) + "\n\n" + quote + "\n\n<i>Reply in Console → Support (no reply here).</i>"
     try:
         await bot.send_message(settings.admin_chat_id, text)
     except Exception as exc:
@@ -188,8 +201,7 @@ async def _publish(bot: Bot, api: ApiClient, settings: Settings, payload: dict[s
         raise JobFail(f"listing status {status or 'unknown'}", retry=False)
 
     draft = listing_to_draft(listing)
-    post_lang = settings.channel_post_lang
-    html_text = build_post_html(draft, lang=post_lang, code=None, include_id=False)
+    html_text = build_post_html(draft, lang="ru", code=None, include_id=False)
     try:
         published = await publish_listing(
             bot,
@@ -198,7 +210,7 @@ async def _publish(bot: Bot, api: ApiClient, settings: Settings, payload: dict[s
             html_text,
             button_mode=settings.album_button_mode,
             with_channel_button=True,
-            lang=post_lang,
+            lang="ru",
         )
         if published.file_ids:
             try:
@@ -210,6 +222,8 @@ async def _publish(bot: Bot, api: ApiClient, settings: Settings, payload: dict[s
             channel_message_ids=published.message_ids,
             admin_telegram_id=admin_tg,
         )
+        # Website cards need R2 URLs; channel already used Telegram file_ids.
+        schedule_mirror(bot, api, listing)
     except Exception as exc:
         logger.exception("console publish failed for %s", listing_id)
         try:

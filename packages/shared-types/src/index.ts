@@ -498,12 +498,47 @@ export interface TelegramUserDTO {
   createdAt: string;
 }
 
+export type MediaSource = "web" | "telegram";
+export type MediaStatus = "pending" | "attached" | "deleted";
+
+export interface MediaVariantMeta {
+  key: string;
+  url: string;
+  width: number;
+  height: number;
+  bytes: number;
+}
+
+export interface MediaRecord {
+  id: string;
+  ownerUserId: string;
+  source: MediaSource;
+  listingId?: string | null;
+  status: MediaStatus;
+  baseKey: string;
+  variants: {
+    thumb: MediaVariantMeta;
+    card: MediaVariantMeta;
+    full: MediaVariantMeta;
+  };
+  blurDataUrl: string;
+  originalBytes: number;
+  mime: string;
+  createdAt: string;
+  attachedAt?: string;
+}
+
 export interface BotPhoto {
+  mediaId?: string;
   tgFileId?: string;
-  tgFileUniqueId: string;
+  tgFileUniqueId?: string;
   width?: number;
   height?: number;
+  /** Full-size public URL (R2). */
   url?: string;
+  thumbUrl?: string;
+  cardUrl?: string;
+  blurDataUrl?: string;
 }
 
 export interface ListingDraft {
@@ -855,6 +890,7 @@ export interface AdminListingDetailDTO extends AdminListingListItem {
   rejectReason?: string;
   ownerType: BotOwnerType;
   photoCount: number;
+  photoUrls: string[];
   authorId: string;
   authorName: string;
   authorBlocked: boolean;

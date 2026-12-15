@@ -7,7 +7,6 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 
-from bot.config import get_settings
 from bot.filters import LocalizedText
 from bot.flows.engine import start_posting
 from bot.i18n import t
@@ -71,13 +70,3 @@ async def menu_settings(message: Message, api_user: dict[str, Any] | None = None
     if not await _require_registered(message, api_user, lang):
         return
     await open_settings(message, lang)
-
-
-@router.message(LocalizedText("main_menu.help"))
-@router.message(Command("help"))
-async def menu_help(message: Message, api_user: dict[str, Any] | None = None) -> None:
-    lang = _lang(api_user)
-    settings = get_settings()
-    contact = settings.help_contact or t(lang, "help.contact_fallback")
-    await message.answer(t(lang, "help.title"))
-    await message.answer(t(lang, "help.body", contact=contact))

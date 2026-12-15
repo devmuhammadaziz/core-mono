@@ -40,15 +40,22 @@ const readBody = t.Object(
 );
 
 function clientAddress(server: unknown, request: Request): string {
-  if (!server || typeof server !== "object" || !("requestIP" in server)) return "unknown";
-  const requestIP = (server as { requestIP?: (req: Request) => { address?: string } | null }).requestIP;
-  const address = requestIP?.(request)?.address;
-  return address ? address.slice(0, 64) : "unknown";
+  try {
+    if (!server || typeof server !== "object" || !("requestIP" in server)) return "unknown";
+    const requestIP = (server as { requestIP?: (req: Request) => { address?: string } | null }).requestIP;
+    const address = requestIP?.(request)?.address;
+    return address ? address.slice(0, 64) : "unknown";
+  } catch {
+    return "unknown";
+  }
 }
 
 function fail(error: unknown) {
   if (error instanceof ApiError) return handleRouteError(error);
-  console.error("[health] admin request failed");
+  const message = error instanceof Error ? error.message : String(error);
+  const stack = error instanceof Error ? error.stack : undefined;
+  console.error("[health] admin request failed:", message);
+  if (stack) console.error(stack);
   return status(500, errorBody("INTERNAL_ERROR", "Unexpected server error"));
 }
 
@@ -105,15 +112,20 @@ export const healthAdminRoutes = new Elysia({ prefix: "/api/v1/admin", normalize
       const current = assertAdmin(admin);
       await runHealthCheck();
       const data = await getHealthOverview();
-      await writeAuditLog({
-        actorId: current.id,
-        actorName: current.username,
-        action: "health.check",
-        targetType: "health",
-        ip: clientAddress(server, request),
-        userAgent: request.headers.get("user-agent") ?? undefined,
-        meta: { state: data.state },
-      });
+      try {
+        await writeAuditLog({
+          actorId: current.id,
+          actorName: current.username,
+          action: "health.check",
+          targetType: "health",
+          ip: clientAddress(server, request),
+          userAgent: request.headers.get("user-agent") ?? undefined,
+          meta: { state: data.state },
+        });
+      } catch (auditError) {
+        const message = auditError instanceof Error ? auditError.message : String(auditError);
+        console.error("[health] audit log skipped:", message);
+      }
       return { data };
     } catch (error) {
       return fail(error);

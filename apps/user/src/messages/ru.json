@@ -479,7 +479,8 @@
     "listingTitle": "Заголовок",
     "description": "Описание",
     "uploadPhotos": "Добавить фото",
-    "uploadHint": "До 10 фото, сжатие на устройстве",
+    "uploadHint": "До 10 фото · jpeg, png или webp · до 10МБ",
+    "uploading": "Загрузка…",
     "dealType": "Тип",
     "dealRent": "Аренда",
     "dealSale": "Продажа",
@@ -554,7 +555,12 @@
       "description": "Описание: 10–600 символов, без ссылок и телефонов",
       "receipt": "PDF only, max 5MB",
       "submit": "Не удалось отправить объявление",
-      "terms": "Заполните цену и условия"
+      "terms": "Заполните цену и условия",
+      "fileTooLarge": "Фото слишком большое (макс. 10МБ)",
+      "unsupportedMedia": "Только jpeg, png или webp",
+      "rateLimited": "Слишком много загрузок — попробуйте позже",
+      "storageUnavailable": "Хранилище фото временно недоступно",
+      "uploadFailed": "Не удалось загрузить фото"
     },
     "city": "Город",
     "fields": {

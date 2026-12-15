@@ -43,11 +43,15 @@ export function toTelegramUserDTO(user: UserDocument): TelegramUserDTO {
 
 function mapPhotos(photos: BotListingDocument["photos"]): BotPhoto[] {
   return photos.map((photo) => ({
+    ...(photo.mediaId ? { mediaId: String(photo.mediaId) } : {}),
     ...(photo.tgFileId ? { tgFileId: photo.tgFileId } : {}),
-    tgFileUniqueId: photo.tgFileUniqueId,
+    ...(photo.tgFileUniqueId ? { tgFileUniqueId: photo.tgFileUniqueId } : {}),
     width: photo.width ?? undefined,
     height: photo.height ?? undefined,
     url: photo.url ?? undefined,
+    ...(photo.thumbUrl ? { thumbUrl: photo.thumbUrl } : {}),
+    ...(photo.cardUrl ? { cardUrl: photo.cardUrl } : {}),
+    ...(photo.blurDataUrl ? { blurDataUrl: photo.blurDataUrl } : {}),
   }));
 }
 

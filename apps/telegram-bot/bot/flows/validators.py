@@ -37,6 +37,12 @@ def normalize_input(text: str) -> str:
     return normalized.strip()
 
 
+def _to_cyrillic_free_text(text: str) -> str:
+    from bot.render.cyrillic import latin_to_cyrillic
+
+    return latin_to_cyrillic(text)
+
+
 def parse_number(
     text: str,
     *,
@@ -179,7 +185,7 @@ def clean_text(
         return False, None, reject
     if not re.search(r"[a-zA-Zа-яА-ЯёЁқғүұіңөһҚҒҮҰІҢӨҺ]", collapsed):
         return False, None, "error.text.no_letter"
-    return True, collapsed, None
+    return True, _to_cyrillic_free_text(collapsed), None
 
 
 def clean_description(text: str) -> ValidationResult:
@@ -196,7 +202,7 @@ def clean_description(text: str) -> ValidationResult:
     reject = _reject_free_text(collapsed.replace("\n", " "))
     if reject:
         return False, None, reject
-    return True, collapsed, None
+    return True, _to_cyrillic_free_text(collapsed), None
 
 
 def parse_date(

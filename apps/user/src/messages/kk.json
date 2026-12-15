@@ -479,7 +479,8 @@
     "listingTitle": "Заголовок",
     "description": "Описание",
     "uploadPhotos": "Добавить фото",
-    "uploadHint": "10 фотоға дейін, құрылғыда сығылады",
+    "uploadHint": "10 фотоға дейін · jpeg, png немесе webp · 10МБ дейін",
+    "uploading": "Жүктелуде…",
     "dealType": "Түрі",
     "dealRent": "Жалға беру",
     "dealSale": "Сату",
@@ -554,7 +555,12 @@
       "description": "Сипаттама: 10–600 таңба, сілтеме мен телефонсыз",
       "receipt": "PDF only, max 5MB",
       "submit": "Хабарландыру жіберілмеді",
-      "terms": "Баға мен шарттарды толтырыңыз"
+      "terms": "Баға мен шарттарды толтырыңыз",
+      "fileTooLarge": "Фото тым үлкен (макс. 10МБ)",
+      "unsupportedMedia": "Тек jpeg, png немесе webp",
+      "rateLimited": "Тым көп жүктеу — кейінірек қайталаңыз",
+      "storageUnavailable": "Фото қоймасы уақытша қолжетімсіз",
+      "uploadFailed": "Фото жүктелмеді"
     },
     "city": "Қала",
     "fields": {

@@ -26,6 +26,34 @@ function apiImagePattern() {
   }
 }
 
+function mediaImagePatterns() {
+  const raw = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.trim();
+  if (!raw) return [] as Array<{ protocol: "http" | "https"; hostname: string; port?: string; pathname: string }>;
+  try {
+    const url = new URL(raw);
+    return [
+      {
+        protocol: url.protocol.replace(":", "") as "http" | "https",
+        hostname: url.hostname,
+        ...(url.port ? { port: url.port } : {}),
+        pathname: "/**",
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
+function mediaOrigin(): string {
+  const raw = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.trim();
+  if (!raw) return "";
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return "";
+  }
+}
+
 const nextConfig: NextConfig = {
   transpilePackages: ["@core/shared-types", "@core/listing-flow"],
   // Keep the Next.js "N" badge off CTAs / drawers in local UI review
@@ -39,11 +67,14 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       apiImagePattern(),
+      ...mediaImagePatterns(),
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "**.googleusercontent.com" },
+      { protocol: "https", hostname: "*.r2.dev" },
     ],
   },
   async headers() {
+    const media = mediaOrigin();
     return [
       {
         source: "/(.*)",
@@ -54,7 +85,7 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline'",
-              `img-src 'self' data: blob: ${apiOrigin()}`,
+              `img-src 'self' data: blob: ${apiOrigin()}${media ? ` ${media}` : ""} https://*.r2.dev`,
               "font-src 'self' data:",
               `connect-src 'self' ${apiOrigin()}`,
               "frame-src https://www.openstreetmap.org",

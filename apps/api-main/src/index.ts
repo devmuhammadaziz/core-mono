@@ -20,7 +20,13 @@ import { adminListingsRoutes } from "./modules/admin-data/admin-listings.routes"
 import { adminSearchRoutes } from "./modules/admin-data/admin-search.routes";
 import { adminMetricsRoutes } from "./modules/admin-metrics/admin-metrics.routes";
 import { adminBroadcastRoutes } from "./modules/broadcasts/broadcasts.routes";
-import { adminMediaRoutes, publicMediaRoutes } from "./modules/media/media.routes";
+import {
+  adminMediaRoutes,
+  internalMediaRoutes,
+  publicMediaRoutes,
+} from "./modules/media/media.routes";
+import { adminStorageRoutes } from "./modules/media/admin-storage.routes";
+import { startMediaJobs } from "./modules/media/media.jobs";
 import { adminSettingsRoutes, publicConfigRoutes } from "./modules/settings/settings.routes";
 import { metricsPlugin } from "./plugins/metrics";
 import { botRoutes } from "./modules/bot";
@@ -41,7 +47,13 @@ const app = new Elysia({ normalize: false }).use(telemetryRoutes).use(
   cors({
     origin: [...env.corsOrigins],
     credentials: true,
-    allowedHeaders: ["content-type", "authorization", "x-service-token", "x-requested-with"],
+    allowedHeaders: [
+      "content-type",
+      "authorization",
+      "x-service-token",
+      "x-internal-key",
+      "x-requested-with",
+    ],
   }),
 );
 
@@ -66,6 +78,7 @@ app
   .use(userAuthRoutes)
   .use(publicListingsRoutes)
   .use(publicMediaRoutes)
+  .use(internalMediaRoutes)
   .use(postsRoutes)
   .use(usersRoutes)
   .use(adminRoutes)
@@ -79,6 +92,7 @@ app
   .use(adminListingsRoutes)
   .use(adminSearchRoutes)
   .use(adminMediaRoutes)
+  .use(adminStorageRoutes)
   .use(publicConfigRoutes)
   .use(adminMetricsRoutes)
   .use(adminAnalyticsRoutes)
@@ -90,6 +104,7 @@ console.log(`[api-main] listening on http://localhost:${app.server?.port}`);
 
 setTimeout(() => {
   startHealthPoller();
+  startMediaJobs();
 }, 0);
 
 export type App = typeof app;

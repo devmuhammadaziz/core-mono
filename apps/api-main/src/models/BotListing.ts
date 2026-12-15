@@ -10,11 +10,15 @@ import { CITIES } from "@core/shared-types";
 
 const botPhotoSchema = new Schema(
   {
+    mediaId: { type: String },
     tgFileId: { type: String, default: "" },
-    tgFileUniqueId: { type: String, required: true },
+    tgFileUniqueId: { type: String, default: "" },
     width: { type: Number },
     height: { type: Number },
     url: { type: String },
+    thumbUrl: { type: String },
+    cardUrl: { type: String },
+    blurDataUrl: { type: String },
   },
   { _id: false }
 );

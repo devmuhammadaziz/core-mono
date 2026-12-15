@@ -1,13 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { Gallery, Location } from "iconsax-react";
 import { useTranslations } from "next-intl";
 import type { ListingCardView } from "@/lib/listing-map";
 import { Link } from "@/i18n/routing";
 import { Badge } from "@/components/ui/Badge";
+import { SmartImage } from "@/components/media/SmartImage";
 import { FavoriteButton } from "./FavoriteButton";
-import { BLUR_DATA_URL, SHOW_VERIFIED_BADGE } from "@/lib/constants";
+import { SHOW_VERIFIED_BADGE } from "@/lib/constants";
 import { formatArea, formatFloor, formatPrice, formatRoomsLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -32,19 +32,16 @@ export function ClientListingCard({ listing, priority, className }: Props) {
   return (
     <article className={cn("group relative", className)}>
       <Link href={`/listings/${listing.id}`} className="block" prefetch>
-        <div className="relative mb-3 aspect-[4/3] overflow-hidden rounded-[16px] bg-canvas">
-          {listing.coverPhoto ? (
-            <Image
-              src={listing.coverPhoto}
-              alt=""
-              fill
-              sizes="(max-width: 640px) 100vw, 33vw"
-              className="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-              priority={priority}
-              placeholder="blur"
-              blurDataURL={BLUR_DATA_URL}
-            />
-          ) : null}
+        <div className="relative mb-3 overflow-hidden rounded-[16px]">
+          <SmartImage
+            src={listing.coverPhoto}
+            alt=""
+            sizes="(max-width: 640px) 100vw, 33vw"
+            priority={priority}
+            blurDataUrl={listing.blurDataUrl}
+            listingId={listing.id}
+            imageClassName="transition-transform duration-200 group-hover:scale-[1.03]"
+          />
           <div className="absolute left-3 top-3">
             {SHOW_VERIFIED_BADGE && listing.verified ? (
               <Badge verified>{t("verified")}</Badge>

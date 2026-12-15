@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import type { AdminListingDetailDTO, AuditLogDTO, BotListingStatus } from "@core/shared-types";
 import { StatusPill, type StatusTone } from "@/components/console/StatusPill";
 import { useReveal } from "@/components/console/useReveal";
+import { SmartImage } from "@/components/media/SmartImage";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { formatDateTime, formatTenge } from "@/lib/format";
@@ -49,23 +49,36 @@ export function ListingOverview({ listing }: { listing: AdminListingDetailDTO })
   );
 }
 
-export function ListingPhotos({ id, count }: { id: string; count: number }) {
-  if (count === 0) return <p className="text-sm text-muted">This listing has no photos.</p>;
+export function ListingPhotos({
+  id,
+  count,
+  urls = [],
+}: {
+  id: string;
+  count: number;
+  urls?: string[];
+}) {
+  const sources = urls.filter((url) => Boolean(url));
+  if (sources.length === 0) {
+    return (
+      <p className="text-sm text-muted">
+        {count > 0 ? "Photo URLs unavailable for this listing." : "This listing has no photos."}
+      </p>
+    );
+  }
   return (
     <div className="grid grid-cols-2 gap-2">
-      {Array.from({ length: count }, (_, index) => (
-        <Photo key={index} src={`/api/bff/media/listings/${id}/${index}`} label={`Photo ${index + 1}`} />
+      {sources.map((src, index) => (
+        <SmartImage
+          key={`${id}-${index}`}
+          src={src}
+          alt={`Photo ${index + 1}`}
+          priority={index === 0}
+          sizes="(max-width: 768px) 50vw, 260px"
+        />
       ))}
     </div>
   );
-}
-
-function Photo({ src, label }: { src: string; label: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return <div className="flex aspect-[4/3] items-center justify-center rounded-[12px] bg-canvas text-xs text-muted">{label} unavailable</div>;
-  }
-  return <img src={src} alt={label} className="aspect-[4/3] w-full rounded-[12px] object-cover" onError={() => setFailed(true)} />;
 }
 
 export function ListingOwner({ listing }: { listing: AdminListingDetailDTO }) {

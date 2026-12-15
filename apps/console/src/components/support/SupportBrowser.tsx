@@ -1,16 +1,23 @@
 "use client";
 
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { TickCircle } from "iconsax-react";
-import { toast } from "sonner";
-import { bffJson } from "@/lib/bff-client";
-import { formatDateTime } from "@/lib/format";
+import type { ColumnDef } from "@tanstack/react-table";
 import type { SupportMessageRow } from "@/app/(console)/support/page";
-import { Button } from "@/components/ui/Button";
+import { DataTable } from "@/components/console/DataTable";
+import { StatusPill } from "@/components/console/StatusPill";
+import { SupportSheet } from "@/components/support/SupportSheet";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { formatDateTime } from "@/lib/format";
 
 type Filter = "all" | "open" | "resolved";
+
+function previewMessage(text: string): string {
+  const compact = text.replace(/\s+/g, " ").trim();
+  if (compact.length <= 72) return compact || "—";
+  return `${compact.slice(0, 72)}…`;
+}
 
 export function SupportBrowser({
   initial,
@@ -21,8 +28,9 @@ export function SupportBrowser({
 }) {
   const router = useRouter();
   const [rows, setRows] = useState(initial);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [navigating, startTransition] = useTransition();
+  const openRow = rows.find((row) => row.id === openId) ?? null;
 
   function setFilter(next: Filter) {
     startTransition(() => {
@@ -31,27 +39,64 @@ export function SupportBrowser({
     });
   }
 
-  async function resolve(id: string) {
-    setPendingId(id);
-    try {
-      await bffJson(`support-messages/${id}/resolve`, { method: "POST" });
-      setRows((prev) =>
-        prev.map((row) =>
-          row.id === id
-            ? { ...row, status: "resolved", resolvedAt: new Date().toISOString() }
-            : row,
+  const columns = useMemo<ColumnDef<SupportMessageRow, unknown>[]>(
+    () => [
+      {
+        id: "status",
+        header: "Status",
+        cell: ({ row }) => (
+          <StatusPill tone={row.original.status === "open" ? "pending" : "neutral"}>
+            {row.original.status === "open" ? "Open" : "Resolved"}
+          </StatusPill>
         ),
-      );
-      toast.success("Marked resolved");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not resolve");
-    } finally {
-      setPendingId(null);
-    }
-  }
+      },
+      {
+        id: "source",
+        header: "Source",
+        cell: ({ row }) => (
+          <Badge tone={row.original.source === "telegram" ? "primary" : "neutral"}>
+            {row.original.source === "telegram" ? "Telegram" : "Website"}
+          </Badge>
+        ),
+      },
+      {
+        id: "name",
+        header: "Name",
+        cell: ({ row }) => (
+          <span className="font-medium text-ink">{row.original.name?.trim() || "Anonymous"}</span>
+        ),
+      },
+      {
+        id: "message",
+        header: "Message",
+        cell: ({ row }) => (
+          <span className="block max-w-[320px] truncate text-muted" title={row.original.message}>
+            {previewMessage(row.original.message)}
+          </span>
+        ),
+      },
+      {
+        id: "reason",
+        header: "Reason",
+        cell: ({ row }) => (
+          <span className="uppercase tracking-wide text-muted">{row.original.reason}</span>
+        ),
+      },
+      {
+        id: "received",
+        header: "Received",
+        cell: ({ row }) => (
+          <span className="whitespace-nowrap tabular-nums text-muted">
+            {formatDateTime(row.original.createdAt)}
+          </span>
+        ),
+      },
+    ],
+    [],
+  );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         {(["all", "open", "resolved"] as const).map((value) => (
           <Button
@@ -67,48 +112,31 @@ export function SupportBrowser({
         ))}
       </div>
 
-      {rows.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface p-8 text-sm text-muted">
-          No support messages in this filter.
-        </div>
-      ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
-          {rows.map((row) => (
-            <li key={row.id} className="flex flex-col gap-3 p-5 md:flex-row md:items-start md:justify-between">
-              <div className="min-w-0 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={row.status === "open" ? "warning" : "neutral"}>
-                    {row.status === "open" ? "Open" : "Resolved"}
-                  </Badge>
-                  <span className="text-xs uppercase tracking-wide text-muted">{row.reason}</span>
-                  {row.createdAt ? (
-                    <span className="text-xs text-muted">{formatDateTime(row.createdAt)}</span>
-                  ) : null}
-                </div>
-                <p className="text-sm font-semibold text-ink">{row.name || "Anonymous"}</p>
-                <p className="whitespace-pre-wrap text-sm text-ink">{row.message}</p>
-                <p className="text-xs text-muted">
-                  {[row.phone, row.telegramId ? `tg:${row.telegramId}` : null, row.userId ? `user:${row.userId}` : null]
-                    .filter(Boolean)
-                    .join(" · ") || "No contact metadata"}
-                </p>
-              </div>
-              {row.status === "open" ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  loading={pendingId === row.id}
-                  onClick={() => void resolve(row.id)}
-                >
-                  <TickCircle size={16} color="currentColor" variant="Bold" />
-                  Resolve
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+      <DataTable
+        data={rows}
+        columns={columns}
+        getRowId={(row) => row.id}
+        emptyTitle="No support messages"
+        emptyDescription={
+          statusFilter === "all"
+            ? "Website forms and Telegram Help messages show up here."
+            : statusFilter === "open"
+              ? "Nothing open in this filter."
+              : "No resolved messages yet."
+        }
+        onRowClick={(row) => setOpenId(row.id)}
+      />
+
+      <SupportSheet
+        message={openRow}
+        open={openRow !== null}
+        onOpenChange={(next) => {
+          if (!next) setOpenId(null);
+        }}
+        onUpdated={(updated) =>
+          setRows((current) => current.map((row) => (row.id === updated.id ? updated : row)))
+        }
+      />
     </div>
   );
 }

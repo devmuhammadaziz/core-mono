@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from typing import Any
@@ -22,15 +23,22 @@ class ApiError(Exception):
 
 
 class ApiClient:
-    def __init__(self, base_url: str, service_token: str) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        service_token: str,
+        *,
+        internal_api_key: str | None = None,
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self._headers = {"X-Service-Token": service_token}
+        self._internal_api_key = (internal_api_key or "").strip() or None
         self._skip_bot_blocked = False
         self._skip_moderation_message = False
         self._client = httpx.AsyncClient(
             base_url=self._base_url,
             headers=self._headers,
-            timeout=10.0,
+            timeout=30.0,
         )
 
     async def aclose(self) -> None:
@@ -317,6 +325,65 @@ class ApiClient:
             files={"file": ("photo.jpg", content, "image/jpeg")},
         )
 
+    async def upload_internal_media(
+        self,
+        content: bytes,
+        *,
+        listing_id: str | None = None,
+        index: int | None = None,
+        telegram_user_id: int | None = None,
+        owner_user_id: str | None = None,
+    ) -> dict[str, Any]:
+        if not self._internal_api_key:
+            # Fallback to legacy bot photos route when INTERNAL_API_KEY is unset.
+            if listing_id is None or index is None:
+                raise ApiError("CONFIG", "INTERNAL_API_KEY is not configured", 503)
+            return await self.upload_listing_photo(listing_id, index, content)
+
+        form: dict[str, Any] = {}
+        if listing_id:
+            form["listingId"] = listing_id
+        if index is not None:
+            form["index"] = str(index)
+        if telegram_user_id is not None:
+            form["telegramUserId"] = str(telegram_user_id)
+        if owner_user_id:
+            form["ownerUserId"] = owner_user_id
+
+        last_error: Exception | None = None
+        for attempt in range(3):
+            try:
+                response = await self._client.post(
+                    "/api/v1/internal/media/upload",
+                    data=form or None,
+                    files={"file": ("photo.jpg", content, "image/jpeg")},
+                    headers={**self._headers, "X-Internal-Key": self._internal_api_key},
+                )
+            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+                last_error = exc
+                await asyncio.sleep(0.4 * (attempt + 1))
+                continue
+            if response.status_code >= 500 and attempt < 2:
+                await asyncio.sleep(0.4 * (attempt + 1))
+                continue
+            if response.status_code >= 400:
+                payload = {}
+                try:
+                    payload = response.json()
+                except Exception:
+                    payload = {}
+                err = payload.get("error") if isinstance(payload, dict) else None
+                code = err.get("code") if isinstance(err, dict) else "UPLOAD_FAILED"
+                message = err.get("message") if isinstance(err, dict) else "Upload failed"
+                raise ApiError(str(code), str(message), response.status_code)
+            body = response.json()
+            if isinstance(body, dict) and "data" in body and isinstance(body["data"], dict):
+                return body["data"]
+            if isinstance(body, dict):
+                return body
+            raise ApiError("INVALID_RESPONSE", "Invalid media upload response", 500)
+        raise ApiError("NETWORK_ERROR", "Service temporarily unavailable", 503) from last_error
+
     async def bind_photo_file_ids(
         self,
         listing_id: str,
@@ -392,6 +459,35 @@ class ApiClient:
             logger.warning("moderationMessage save failed: %s", exc.code)
             return False
         return True
+
+    async def create_support(
+        self,
+        *,
+        telegram_id: int,
+        message: str,
+        reason: str = "bot_help",
+        telegram_chat_id: int | None = None,
+        telegram_username: str | None = None,
+        user_id: str | None = None,
+        phone: str | None = None,
+        name: str | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "telegramId": telegram_id,
+            "reason": reason,
+            "message": message,
+        }
+        if telegram_chat_id is not None:
+            payload["telegramChatId"] = telegram_chat_id
+        if telegram_username:
+            payload["telegramUsername"] = telegram_username
+        if user_id:
+            payload["userId"] = user_id
+        if phone:
+            payload["phone"] = phone
+        if name:
+            payload["name"] = name
+        return await self._request("POST", f"{API_PREFIX}/support", json=payload, envelope=True)
 
     async def mark_bot_blocked(self, telegram_id: int) -> bool:
         """Tell api-main this user blocked the bot, when that route exists."""

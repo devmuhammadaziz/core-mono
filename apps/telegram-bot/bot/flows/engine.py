@@ -711,12 +711,9 @@ async def handle_cancel_confirm(message: Message, state: FSMContext, lang: str, 
 
 
 async def show_preview(bot: Bot, chat_id: int, draft: dict[str, Any], lang: str) -> None:
-    from bot.config import get_settings
     from bot.render.publish import preview_listing
 
-    settings = get_settings()
-    post_lang = settings.channel_post_lang
-    html_text = build_post_html(draft, lang=post_lang, code=None, include_id=False)
+    html_text = build_post_html(draft, lang="ru", code=None, include_id=False)
     await bot.send_message(chat_id, t(lang, "preview.title"))
     await preview_listing(bot, chat_id, draft, html_text)
     await bot.send_message(

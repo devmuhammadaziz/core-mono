@@ -3,6 +3,7 @@ import { ApiError, errorBody } from "../../lib/api-error";
 import { assertAdmin, requireAdminPlugin } from "../../plugins/require-admin";
 import {
   listSupportMessages,
+  replySupportMessage,
   resolveSupportMessage,
 } from "../user-auth/user-auth.service";
 
@@ -51,5 +52,30 @@ export const adminSupportRoutes = new Elysia({ name: "admin-support" })
     },
     {
       params: t.Object({ id: t.String() }, strict),
+    },
+  )
+  .post(
+    "/api/v1/admin/support-messages/:id/reply",
+    async ({ admin, adminAuthFailure, set, params, body }) => {
+      try {
+        if (adminAuthFailure) {
+          set.status = adminAuthFailure.status;
+          return adminAuthFailure.body;
+        }
+        const principal = assertAdmin(admin);
+        const data = await replySupportMessage(params.id, principal.id, body.message);
+        return { data };
+      } catch (error) {
+        if (error instanceof ApiError) {
+          set.status = error.status;
+          return errorBody(error.code, error.message);
+        }
+        set.status = 500;
+        return errorBody("INTERNAL", "Something went wrong");
+      }
+    },
+    {
+      params: t.Object({ id: t.String() }, strict),
+      body: t.Object({ message: t.String({ minLength: 1, maxLength: 2000 }) }, strict),
     },
   );

@@ -90,7 +90,9 @@ export function ListingSheet({
                 <TabsTrigger value="history">History</TabsTrigger>
               </TabsList>
               <TabsContent value="overview"><ListingOverview listing={listing} /></TabsContent>
-              <TabsContent value="photos"><ListingPhotos id={listing.id} count={listing.photoCount} /></TabsContent>
+              <TabsContent value="photos">
+                <ListingPhotos id={listing.id} count={listing.photoCount} urls={listing.photoUrls} />
+              </TabsContent>
               <TabsContent value="owner"><ListingOwner listing={listing} /></TabsContent>
               <TabsContent value="history"><ListingHistory events={history.data ?? []} loading={history.isLoading} error={history.isError} /></TabsContent>
             </Tabs>

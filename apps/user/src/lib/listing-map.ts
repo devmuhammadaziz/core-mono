@@ -23,6 +23,7 @@ export type ListingCardView = {
   floor?: number;
   floorsTotal?: number;
   coverPhoto?: string;
+  blurDataUrl?: string;
   photoCount: number;
   verified: boolean;
   furnished: FurnishLevel;
@@ -102,6 +103,16 @@ function apiOrigin(): string {
   return raw.replace(/\/$/, "");
 }
 
+function mediaBaseOrigin(): string | null {
+  const raw = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.trim();
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
+
 function publicPhoto(url: unknown): string | null {
   if (typeof url !== "string" || !url) return null;
   if (url.startsWith("data:")) return null;
@@ -112,7 +123,12 @@ function publicPhoto(url: unknown): string | null {
   if (url.startsWith("/")) return null;
   if (url.startsWith("http://") || url.startsWith("https://")) {
     try {
-      if (new URL(url).origin === apiOrigin()) return url;
+      const origin = new URL(url).origin;
+      const mediaOrigin = mediaBaseOrigin();
+      if (origin === apiOrigin() || (mediaOrigin && origin === mediaOrigin)) return url;
+      // Allow any https CDN host configured via media base (custom domains / r2.dev)
+      if (mediaOrigin && url.startsWith(mediaOrigin)) return url;
+      if (!mediaOrigin && origin.includes(".r2.dev")) return url;
     } catch {
       return null;
     }
@@ -151,6 +167,7 @@ export function mapCard(raw: unknown): ListingCardView | null {
     ...(floor !== undefined ? { floor } : {}),
     ...(floorsTotal !== undefined ? { floorsTotal } : {}),
     coverPhoto,
+    ...(typeof raw.blurDataUrl === "string" ? { blurDataUrl: raw.blurDataUrl } : {}),
     photoCount: num(raw.photoCount) ?? 0,
     verified: false,
     furnished: asFurnished(raw.furnished),

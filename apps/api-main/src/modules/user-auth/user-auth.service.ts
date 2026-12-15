@@ -484,25 +484,33 @@ export async function updateUserProfile(
 export async function createSupportMessage(input: {
   userId?: string;
   telegramId?: number;
+  telegramUsername?: string;
+  telegramChatId?: number;
   phone?: string;
   name?: string;
   reason: string;
   message: string;
+  source?: "web" | "telegram";
   ip?: string;
 }): Promise<{ id: string }> {
   const message = input.message.trim().slice(0, 1000);
   if (message.length < 5) {
     throw new ApiError(422, "INVALID_MESSAGE", "Message is too short");
   }
+  const source = input.source === "telegram" ? "telegram" : "web";
+  const username = input.telegramUsername?.replace(/^@/, "").trim().slice(0, 64);
   const doc = await SupportMessageModel.create({
     ...(input.userId && mongoose.isValidObjectId(input.userId)
       ? { userId: new mongoose.Types.ObjectId(input.userId) }
       : {}),
     telegramId: input.telegramId,
+    ...(username ? { telegramUsername: username } : {}),
+    telegramChatId: input.telegramChatId ?? input.telegramId,
     phone: input.phone?.slice(0, 20),
     name: input.name?.slice(0, 120),
     reason: input.reason.trim().slice(0, 120),
     message,
+    source,
     status: "open",
     ip: clip(input.ip, 64),
     createdAt: new Date(),
@@ -516,7 +524,10 @@ export async function createSupportMessage(input: {
       phone: doc.phone,
       reason: doc.reason,
       message: doc.message,
+      source: doc.source,
       telegramId: doc.telegramId,
+      telegramUsername: doc.telegramUsername,
+      telegramChatId: doc.telegramChatId,
     });
   } catch {
     // Non-fatal: support row is saved even if notify enqueue fails
@@ -525,21 +536,46 @@ export async function createSupportMessage(input: {
   return { id: String(doc._id) };
 }
 
-export async function listSupportMessages(status?: "open" | "resolved") {
-  const filter = status ? { status } : {};
-  const rows = await SupportMessageModel.find(filter).sort({ createdAt: -1 }).limit(100).lean();
-  return rows.map((row) => ({
+function mapSupportRow(row: {
+  _id: mongoose.Types.ObjectId;
+  userId?: mongoose.Types.ObjectId | null;
+  telegramId?: number | null;
+  telegramUsername?: string | null;
+  telegramChatId?: number | null;
+  phone?: string | null;
+  name?: string | null;
+  reason: string;
+  message: string;
+  source?: string | null;
+  status: string;
+  adminReply?: string | null;
+  repliedAt?: Date | null;
+  createdAt: Date;
+  resolvedAt?: Date | null;
+}) {
+  return {
     id: String(row._id),
     userId: row.userId ? String(row.userId) : undefined,
     telegramId: row.telegramId ?? undefined,
+    telegramUsername: row.telegramUsername ?? undefined,
+    telegramChatId: row.telegramChatId ?? undefined,
     phone: row.phone ?? undefined,
     name: row.name ?? undefined,
     reason: row.reason,
     message: row.message,
-    status: row.status,
+    source: row.source === "telegram" ? ("telegram" as const) : ("web" as const),
+    status: row.status === "resolved" ? ("resolved" as const) : ("open" as const),
+    adminReply: row.adminReply ?? undefined,
+    repliedAt: row.repliedAt?.toISOString(),
     createdAt: row.createdAt.toISOString(),
     resolvedAt: row.resolvedAt?.toISOString(),
-  }));
+  };
+}
+
+export async function listSupportMessages(status?: "open" | "resolved") {
+  const filter = status ? { status } : {};
+  const rows = await SupportMessageModel.find(filter).sort({ createdAt: -1 }).limit(100).lean();
+  return rows.map((row) => mapSupportRow(row));
 }
 
 export async function resolveSupportMessage(id: string, adminId: string) {
@@ -559,6 +595,45 @@ export async function resolveSupportMessage(id: string, adminId: string) {
   );
   if (!doc) throw new ApiError(404, "NOT_FOUND", "Support message not found");
   return { id: String(doc._id), status: doc.status };
+}
+
+export async function replySupportMessage(id: string, adminId: string, reply: string) {
+  if (!mongoose.isValidObjectId(id)) {
+    throw new ApiError(400, "INVALID_ID", "Invalid id");
+  }
+  const text = reply.trim().slice(0, 2000);
+  if (text.length < 1) {
+    throw new ApiError(422, "INVALID_REPLY", "Reply is empty");
+  }
+  const doc = await SupportMessageModel.findById(id);
+  if (!doc) throw new ApiError(404, "NOT_FOUND", "Support message not found");
+  const chatId = doc.telegramChatId ?? doc.telegramId;
+  if (typeof chatId !== "number" || !Number.isFinite(chatId)) {
+    throw new ApiError(422, "NO_TELEGRAM", "This message has no Telegram chat to reply to");
+  }
+
+  doc.adminReply = text;
+  doc.repliedAt = new Date();
+  doc.repliedBy = new mongoose.Types.ObjectId(adminId);
+  if (doc.status === "open") {
+    doc.status = "resolved";
+    doc.resolvedAt = doc.repliedAt;
+    doc.resolvedBy = doc.repliedBy;
+  }
+  await doc.save();
+
+  try {
+    const { enqueueJob } = await import("../jobs/jobs.service");
+    await enqueueJob("notify_user", {
+      telegramId: chatId,
+      message: text,
+      supportId: String(doc._id),
+    });
+  } catch {
+    throw new ApiError(503, "NOTIFY_FAILED", "Reply saved but Telegram delivery could not be queued");
+  }
+
+  return mapSupportRow(doc.toObject());
 }
 
 export async function listFavoriteIds(userId: string): Promise<string[]> {

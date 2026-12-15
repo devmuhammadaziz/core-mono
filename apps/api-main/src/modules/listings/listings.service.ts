@@ -19,6 +19,7 @@ export type PublicListingCard = {
   floor?: number;
   floorsTotal?: number;
   coverPhoto?: string;
+  blurDataUrl?: string;
   photoCount: number;
   furnished?: string;
   petsAllowed?: boolean;
@@ -70,27 +71,19 @@ function titleOf(listing: BotListingDocument): string {
   return `${deal}: ${roomPart}${kind}${areaPart}`;
 }
 
-function publicPhotoUrl(listingId: string, index: number, raw?: string | null): string | undefined {
-  if (typeof raw === "string" && raw) {
-    if (raw.startsWith("data:")) return undefined;
-    if (raw.startsWith("/api/v1/admin/media/listings/")) {
-      return raw.replace("/api/v1/admin/media/listings/", "/api/v1/media/listings/");
-    }
-    if (raw.startsWith("/api/v1/media/listings/") || raw.startsWith("http://") || raw.startsWith("https://")) {
-      return raw;
-    }
-  }
-  return `/api/v1/media/listings/${listingId}/${index}`;
+function publicPhotoUrl(raw?: string | null): string | undefined {
+  if (typeof raw !== "string" || !raw) return undefined;
+  if (raw.startsWith("data:")) return undefined;
+  if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
+  return undefined;
 }
 
 function coverOf(listing: BotListingDocument): string | undefined {
   const first = listing.photos?.[0];
   if (!first) return undefined;
-  // Only expose a cover when a stored/public URL exists — never invent mock images.
-  if (typeof first.url === "string" && first.url.length > 0) {
-    return publicPhotoUrl(String(listing._id), 0, first.url);
-  }
-  return undefined;
+  const card = typeof first.cardUrl === "string" ? first.cardUrl : undefined;
+  const full = typeof first.url === "string" ? first.url : undefined;
+  return publicPhotoUrl(card || full);
 }
 
 function hasPublicPhoto(listing: BotListingDocument): boolean {
@@ -120,6 +113,9 @@ export function toPublicCard(listing: BotListingDocument): PublicListingCard {
     ...(typeof d.floor === "number" ? { floor: d.floor as number } : {}),
     ...(typeof d.floors_total === "number" ? { floorsTotal: d.floors_total as number } : {}),
     ...(coverOf(listing) ? { coverPhoto: coverOf(listing) } : {}),
+    ...(typeof listing.photos?.[0]?.blurDataUrl === "string"
+      ? { blurDataUrl: listing.photos[0].blurDataUrl }
+      : {}),
     photoCount: listing.photos?.length ?? 0,
     ...(typeof d.furnished === "string" ? { furnished: d.furnished as string } : {}),
     ...(typeof d.pets === "boolean" ? { petsAllowed: d.pets as boolean } : {}),
@@ -130,9 +126,8 @@ export function toPublicCard(listing: BotListingDocument): PublicListingCard {
 }
 
 export function toPublicDetail(listing: BotListingDocument): PublicListingDetail {
-  const id = String(listing._id);
   const photos = (listing.photos ?? [])
-    .map((p, index) => (typeof p.url === "string" && p.url ? publicPhotoUrl(id, index, p.url) : undefined))
+    .map((p) => publicPhotoUrl(typeof p.url === "string" ? p.url : undefined))
     .filter((url): url is string => Boolean(url));
   return {
     ...toPublicCard(listing),
@@ -341,6 +336,12 @@ export async function deleteListing(userId: string, listingId: string) {
   listing.deletedAt = new Date();
   listing.status = "WITHDRAWN";
   await listing.save();
+  try {
+    const { deleteListingMedia } = await import("../media/media.upload.service");
+    await deleteListingMedia(listingId);
+  } catch {
+    // Soft-delete succeeded; R2 cleanup can retry via orphans/admin
+  }
   return { ok: true };
 }
 

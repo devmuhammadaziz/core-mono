@@ -204,6 +204,13 @@ export async function getAdminListing(id: string): Promise<AdminListingDetailDTO
     ...item,
     ownerType: listing.ownerType,
     photoCount: listing.photos.length,
+    photoUrls: listing.photos
+      .map((photo) => {
+        const card = typeof photo.cardUrl === "string" ? photo.cardUrl : "";
+        const full = typeof photo.url === "string" ? photo.url : "";
+        return card || full;
+      })
+      .filter((url) => url.startsWith("http://") || url.startsWith("https://")),
     authorId: String(listing.authorId),
     authorName: author?.name ?? "Unknown",
     authorBlocked: author?.isBlocked ?? false,

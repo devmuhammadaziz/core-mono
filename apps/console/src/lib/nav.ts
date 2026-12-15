@@ -1,6 +1,7 @@
 import type { Icon } from "iconsax-react";
 import {
   Buildings,
+  Cloud,
   DocumentText,
   Element3,
   Health,
@@ -43,6 +44,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "System",
     items: [
+      { href: "/storage", label: "Storage", icon: Cloud },
       { href: "/audit", label: "Audit log", icon: DocumentText },
       { href: "/settings", label: "Settings", icon: Setting2 },
     ],

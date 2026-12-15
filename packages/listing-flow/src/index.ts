@@ -69,4 +69,4 @@ export {
   validateStep,
 } from "./flow";
 
-export type { FlowDraft, FlowErrorCode, FlowStepId, WebListingPayload } from "./flow";
+export type { DraftPhoto, FlowDraft, FlowErrorCode, FlowStepId, WebListingPayload } from "./flow";

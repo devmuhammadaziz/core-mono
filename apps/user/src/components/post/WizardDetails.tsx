@@ -108,7 +108,7 @@ function ChoiceRow({
         type="single"
         value={value}
         onValueChange={(next) => {
-          if (next) onPick(next);
+          if (typeof next === "string" && next) onPick(next);
         }}
         options={options}
       />

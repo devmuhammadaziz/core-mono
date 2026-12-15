@@ -39,7 +39,6 @@ from bot.i18n import t
 from bot.keyboards import main_menu_keyboard
 from bot.services.events import emit
 from bot.services.moderation import send_moderation_package
-from bot.services.photos import schedule_mirror
 from bot.services.runtime import current_runtime
 
 router = Router(name="posting")
@@ -199,7 +198,8 @@ async def preview_submit(
 
     await message.answer(t(lang, "submit.success"), reply_markup=main_menu_keyboard(lang))
     emit("post_submitted", message.from_user.id)
-    schedule_mirror(message.bot, api, result)
+    # Do not upload to R2 here — channel uses Telegram file_ids.
+    # Mirror to R2 only after approve/publish (website needs public URLs).
     await state.clear()
 
     from bot.config import get_settings

@@ -32,6 +32,7 @@ class Settings(BaseSettings):
         validation_alias="API_BASE_URL",
     )
     service_token: str = Field(validation_alias="SERVICE_TOKEN")
+    internal_api_key: str | None = Field(default=None, validation_alias="INTERNAL_API_KEY")
     admin_chat_id: int = Field(validation_alias="ADMIN_CHAT_ID")
     public_channel_id: int = Field(validation_alias="PUBLIC_CHANNEL_ID")
     admin_telegram_ids: tuple[int, ...] = Field(

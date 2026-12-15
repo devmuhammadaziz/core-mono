@@ -58,10 +58,15 @@ export type FlowDraft = {
   details: Record<string, unknown>;
   price?: number;
   deposit?: number;
-  photos: string[];
+  photos: DraftPhoto[];
   contactPhone?: string;
   whatsapp?: boolean;
   description?: string;
+};
+
+export type DraftPhoto = {
+  mediaId: string;
+  previewUrl: string;
 };
 
 export type WebListingPayload = {
@@ -78,7 +83,8 @@ export type WebListingPayload = {
   contactPhone: string;
   whatsapp?: boolean;
   details: Record<string, unknown>;
-  photos: Array<{ url: string }>;
+  mediaIds: string[];
+  photos: Array<{ mediaId: string }>;
 };
 
 export function emptyFlowDraft(): FlowDraft {
@@ -156,7 +162,14 @@ export function parseFlowDraft(value: unknown): FlowDraft {
   if (typeof value.whatsapp === "boolean") draft.whatsapp = value.whatsapp;
   if (typeof value.description === "string") draft.description = value.description.slice(0, 600);
   if (Array.isArray(value.photos)) {
-    draft.photos = value.photos.filter((item): item is string => typeof item === "string").slice(0, MAX_PHOTOS);
+    draft.photos = value.photos
+      .flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const row = item as Record<string, unknown>;
+        if (typeof row.mediaId !== "string" || typeof row.previewUrl !== "string") return [];
+        return [{ mediaId: row.mediaId, previewUrl: row.previewUrl }];
+      })
+      .slice(0, MAX_PHOTOS);
   }
   if (isRecord(value.details)) {
     draft.details = { ...value.details };
@@ -371,7 +384,8 @@ export function buildListingPayload(
     contactPhone: phone.value,
     whatsapp: Boolean(draft.whatsapp),
     details: coerceDetails(draft.details),
-    photos: draft.photos.slice(0, MAX_PHOTOS).map((url) => ({ url })),
+    mediaIds: draft.photos.slice(0, MAX_PHOTOS).map((photo) => photo.mediaId),
+    photos: draft.photos.slice(0, MAX_PHOTOS).map((photo) => ({ mediaId: photo.mediaId })),
   };
   if (draft.dealType === "rent" && draft.deposit && draft.deposit > 0) body.deposit = draft.deposit;
   if (description?.ok) body.description = description.value;

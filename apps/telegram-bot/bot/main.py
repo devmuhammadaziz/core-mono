@@ -55,7 +55,11 @@ async def run() -> None:
         logging.getLogger(noisy).setLevel(logging.ERROR)
 
     settings = get_settings()
-    api = ApiClient(settings.api_base_url, settings.service_token)
+    api = ApiClient(
+        settings.api_base_url,
+        settings.service_token,
+        internal_api_key=settings.internal_api_key,
+    )
 
     bot = Bot(
         token=settings.bot_token,

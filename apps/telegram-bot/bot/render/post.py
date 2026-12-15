@@ -37,6 +37,7 @@ from bot.flows.options import (
     label_key,
 )
 from bot.i18n import t
+from bot.render.cyrillic import latin_to_cyrillic
 
 _NBSP = "\u00a0"
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -150,6 +151,11 @@ def build_post_html(
     code: str | None = None,
     include_id: bool = False,
 ) -> str:
+    # Channel / public listing posts are always Russian Cyrillic, even if the
+    # landlord used Kazakh in the bot UI (choice keys still resolve via i18n).
+    _ = lang
+    lang = "ru"
+
     deal_type = _str(draft.get("deal_type") or draft.get("dealType"))
     property_type = _str(draft.get("property_type") or draft.get("propertyType"))
     owner_type = _str(draft.get("owner_type") or draft.get("ownerType"))
@@ -172,8 +178,9 @@ def build_post_html(
 
     desc = draft.get("description")
     if desc and str(desc).strip():
+        desc_text = latin_to_cyrillic(str(desc).strip())
         lines.append(
-            f"<blockquote expandable>{html.escape(str(desc).strip(), quote=False)}</blockquote>",
+            f"<blockquote expandable>{html.escape(desc_text, quote=False)}</blockquote>",
         )
         lines.append("")
 
@@ -369,8 +376,8 @@ def _title_line(
 def _location_block(draft: dict[str, Any], lang: str) -> list[str]:
     city = _str(draft.get("city") or "astana")
     district = _str(draft.get("district"))
-    address = _str(draft.get("address"))
-    complex_name = _str(draft.get("complex"))
+    address = latin_to_cyrillic(_str(draft.get("address")))
+    complex_name = latin_to_cyrillic(_str(draft.get("complex")))
     if not address:
         return []
 

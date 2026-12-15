@@ -13,6 +13,7 @@ from bot.flows.draft_codec import listing_to_draft
 from bot.i18n import t
 from bot.render.post import build_post_html
 from bot.render.publish import publish_listing
+from bot.services.photos import schedule_mirror
 
 logger = logging.getLogger(__name__)
 
@@ -53,8 +54,7 @@ async def mod_confirm(callback: CallbackQuery, api: ApiClient) -> None:
         return
 
     draft = listing_to_draft(listing)
-    post_lang = settings.channel_post_lang
-    html_text = build_post_html(draft, lang=post_lang, code=None, include_id=False)
+    html_text = build_post_html(draft, lang="ru", code=None, include_id=False)
 
     try:
         published = await publish_listing(
@@ -64,7 +64,7 @@ async def mod_confirm(callback: CallbackQuery, api: ApiClient) -> None:
             html_text,
             button_mode=settings.album_button_mode,
             with_channel_button=True,
-            lang=post_lang,
+            lang="ru",
         )
         if published.file_ids:
             try:
@@ -76,6 +76,8 @@ async def mod_confirm(callback: CallbackQuery, api: ApiClient) -> None:
             channel_message_ids=published.message_ids,
             admin_telegram_id=callback.from_user.id,
         )
+        # Website cards need R2 URLs; channel already used Telegram file_ids.
+        schedule_mirror(callback.bot, api, listing)
     except Exception:
         logger.exception("Channel publish failed for %s", listing_id)
         await api.publish_failed(listing_id)

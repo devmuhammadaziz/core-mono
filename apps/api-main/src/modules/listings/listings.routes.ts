@@ -162,15 +162,17 @@ export const publicListingsRoutes = new Elysia({ name: "public-listings" })
         contactPhone: t.String({ minLength: 8, maxLength: 20 }),
         whatsapp: t.Optional(t.Boolean()),
         details: t.Optional(t.Record(t.String(), t.Any())),
+        mediaIds: t.Optional(t.Array(t.String({ minLength: 24, maxLength: 24 }), { maxItems: 10 })),
         photos: t.Array(
           t.Object({
+            mediaId: t.Optional(t.String({ minLength: 24, maxLength: 24 })),
             url: t.Optional(t.String()),
             tgFileId: t.Optional(t.String()),
             tgFileUniqueId: t.Optional(t.String()),
             width: t.Optional(t.Number()),
             height: t.Optional(t.Number()),
           }),
-          { minItems: 1, maxItems: 10 },
+          { minItems: 0, maxItems: 10 },
         ),
       },
       strict,

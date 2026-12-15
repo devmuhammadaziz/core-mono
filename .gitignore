@@ -38,6 +38,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
+# Local media (legacy; images live in Cloudflare R2)
+apps/api-main/storage/
+
 # Misc
 coverage
 *.tsbuildinfo

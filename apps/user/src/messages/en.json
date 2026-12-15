@@ -479,7 +479,8 @@
     "listingTitle": "Title",
     "description": "Description",
     "uploadPhotos": "Add photos",
-    "uploadHint": "Up to 10 photos, compressed on your device",
+    "uploadHint": "Up to 10 photos · jpeg, png or webp · max 10MB each",
+    "uploading": "Uploading…",
     "dealType": "Type",
     "dealRent": "Rent",
     "dealSale": "Sale",
@@ -554,7 +555,12 @@
       "description": "Description must be 10–600 characters, without links or phone numbers",
       "receipt": "PDF only, max 5MB",
       "submit": "Could not submit listing",
-      "terms": "Fill in price and terms"
+      "terms": "Fill in price and terms",
+      "fileTooLarge": "Photo is too large (max 10MB)",
+      "unsupportedMedia": "Use jpeg, png or webp only",
+      "rateLimited": "Too many uploads — try again later",
+      "storageUnavailable": "Photo storage is temporarily unavailable",
+      "uploadFailed": "Could not upload photo"
     },
     "city": "City",
     "fields": {

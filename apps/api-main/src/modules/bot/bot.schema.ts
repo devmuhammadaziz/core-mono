@@ -1,11 +1,15 @@
 import { t } from "elysia";
 
 export const botPhotoSchema = t.Object({
-  tgFileId: t.String({ minLength: 1 }),
-  tgFileUniqueId: t.String({ minLength: 1 }),
+  mediaId: t.Optional(t.String({ minLength: 8, maxLength: 64 })),
+  tgFileId: t.Optional(t.String({ maxLength: 512 })),
+  tgFileUniqueId: t.Optional(t.String({ maxLength: 256 })),
   width: t.Optional(t.Number()),
   height: t.Optional(t.Number()),
-  url: t.Optional(t.String()),
+  url: t.Optional(t.String({ maxLength: 1000 })),
+  thumbUrl: t.Optional(t.String({ maxLength: 1000 })),
+  cardUrl: t.Optional(t.String({ maxLength: 1000 })),
+  blurDataUrl: t.Optional(t.String({ maxLength: 8000 })),
 });
 
 export const listingDraftSchema = t.Object({
